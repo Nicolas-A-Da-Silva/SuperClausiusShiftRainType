@@ -1,5 +1,7 @@
 #!/usr/bin/env python
-## This script identify precipitation features based on 5-min radar precipitation data
+### This script identifies precipitation features based on 5-min radar precipitation data
+### Input files: radar_5min_01deg_YYYYMM.pickle
+### Output files: IdentifyRadarPFs_YYYYMM.pickle
 
 import pickle
 import numpy as np
@@ -18,7 +20,7 @@ import itertools
 from collections import Counter
 
 
-yeamon=sys.argv[1] #"JJJJMM", e.g. "201112"
+yeamon=sys.argv[1] #"YYYYMM", e.g. "201112"
 
 STATS = True
 
