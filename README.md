@@ -10,3 +10,8 @@ This files reads the meta data (longitude, latitude, altitude, ...) of each DWD 
 
 1.2 reshapeGermanyStations.py 
 This script reads the raw DWD 10-min precipitation (resp temperature) data from one in-situ weather station and store the data into a single pickle file. 
+
+# 2) Deriving statistics:
+
+2.1 maketvsp_lightRadarv7.py
+This file derive the main statistics
