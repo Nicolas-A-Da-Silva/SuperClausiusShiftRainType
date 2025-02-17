@@ -1,4 +1,6 @@
 #!/usr/bin/env python
+### This script reads the raw DWD 10-min precipitation (resp temperature) data from one in-situ weather station and store the data into a single pickle file. 
+
 import pickle
 import numpy as np
 import os
@@ -112,7 +114,7 @@ if 1: # Set as 1 if you want to reformat the rain files
         pr = pr[ind]
         qn = qn[ind]
         dur = dur[ind]
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/rr10min_" + rrid + ".pickle",'wb') as f:
+        with open("rr10min_" + rrid + ".pickle",'wb') as f:
             pickle.dump([rrlon,rrlat,rrid,rralt,rrts,rrte,pr,qn,dur,tt],f)
     except:
         print(ist,"rr")
@@ -131,7 +133,7 @@ if 0: # Set as 1 if you want to reformat the temperature files
         rrts = rrts[ist]
         rrte = rrte[ist]
         
-        pref = "/dataspace/mcs-extreme-precipitation-and-future-climate/inbox/GermanyStations/temp_10min/produkt_zehn_min_tu_*_" + rrid + ".txt" 
+        pref = "produkt_zehn_min_tu_*_" + rrid + ".txt" 
         filelist=glob.glob(pref)
         nfiles = len(filelist)
         
