@@ -8,7 +8,6 @@ It contains:
 0.1 IdentifyRadaPFs.py
 This script identify precipitation features based on 5-min radar precipitation data.
 
-
 # 1) Reformating data files:
 
 1.1 makeInfoStations.py
@@ -17,7 +16,10 @@ This files reads the meta data (longitude, latitude, altitude, ...) of each DWD 
 1.2 reshapeGermanyStations.py 
 This script reads the raw DWD 10-min precipitation (resp temperature) data from one in-situ weather station and store the data into a single pickle file. 
 
-1.3 makeRadarforStation.py
+1.3 RegridRadar.py
+This script regrids the RADOLAN precipitation data from its original grid into a 0.1° grid for use in the tracking algorithm.
+
+1.4 makeRadarforStation.py
 This script converts 5-min radar precipitation and precipitation type data into radar 10-min precipitation and precipitation type at the location of the DWD weather stations.
 
 
