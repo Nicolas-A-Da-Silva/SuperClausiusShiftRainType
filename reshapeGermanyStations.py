@@ -1,5 +1,7 @@
 #!/usr/bin/env python
 ### This script reads the raw DWD 10-min precipitation (resp temperature) data from one in-situ weather station and store the data into a single pickle file. 
+### Input files: Inforr10Stations.pickle, InfoInstru_rr10min.txt, Infot10Stations.pickle
+### Output files: rr10min_ID.pickle, t10min_ID.pickle
 
 import pickle
 import numpy as np
@@ -33,7 +35,7 @@ if 1: # Set as 1 if you want to reformat the rain files
         rrts = rrts[ist]
         rrte = rrte[ist]
 
-        filename = "/dataspace/mcs-extreme-precipitation-and-future-climate/inbox/GermanyStations/InfoInstru_rr10min.txt"
+        filename = "InfoInstru_rr10min.txt"
         f = open(filename,"r")
         lines = f.readlines()
         datePOtt = []
@@ -136,31 +138,6 @@ if 0: # Set as 1 if you want to reformat the temperature files
         pref = "produkt_zehn_min_tu_*_" + rrid + ".txt" 
         filelist=glob.glob(pref)
         nfiles = len(filelist)
-        
-        #for ifile in range(0,nfiles):
-        #    filename=filelist[ifile]
-        #    f = open(filename,"r")
-        #    lines = f.readlines()
-        #    minind = int(lines[1].split(";")[1][0:8])
-        #    if (minind ==  1 and int(lines[1].split(";")[1][0:8])>0):          
-        #        rrts = lines[1].split(";")[1][0:8]
-        #    maxind = np.argmax([int(rrte),int(lines[-1].split(";")[1][0:8])])
-        #    if (maxind ==  1 and int(lines[-1].split(";")[1][0:8])>0):          
-        #        rrte = lines[-1].split(";")[1][0:8]    
-        
-        
-        #datest = datetime(int(rrts[0:4]),int(rrts[4:6]),int(rrts[6:8]))
-        #dateen = datetime(int(rrte[0:4]),int(rrte[4:6]),int(rrte[6:8]),23,50) # included
-        #nt = int((((dateen - datest).total_seconds())/(60*10))+1)
-        #temp = np.zeros((nt))
-        #temp[:] = np.nan
-        #td = np.zeros((nt))
-        #td[:] = np.nan
-        #press = np.zeros((nt))
-        #press[:] = np.nan   
-        #qn = np.zeros((nt))
-        #qn[:] = np.nan
-        
         
         for ifile in range(0,nfiles):
             filename=filelist[ifile]
