@@ -1,5 +1,8 @@
 #!/usr/bin/env python
 # This script regrids the RADOLAN precipitation data from its original grid into a 0.1° grid for use in the tracking algorithm.
+# Input files: radolan_YYYYMM.nc 
+# Output files: radar_5min_01deg_YYYYMM_TIMEINDEX.pickle, radar_5min_01deg_YYYYMM.pickle
+
 import pickle
 import numpy as np
 import os
@@ -45,8 +48,8 @@ def RegridRadv2(pr, xlat, xlon):
 ########################## END Functions #########################################
 
 
-yeamon=sys.argv[1] #"JJJJMM", e.g. "201005"
-IT = sys.argv[2] # time step
+yeamon=sys.argv[1] #"YYYYMM", e.g. "201005"
+IT = sys.argv[2] # time index
 IT = int(IT)
 
 ### Load radar data ###
