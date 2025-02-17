@@ -12,6 +12,8 @@ This script identifies precipitation features based on 5-min radar precipitation
 
 1.1 makeInfoStations.py
 This files reads the meta data (longitude, latitude, altitude, ...) of each DWD weather station and store the information in a pickle file (for the precipitation and temperature separately).
+Input files: geo10.txt (for precipitation and for temperature data)
+Output files: Inforr10Stations.pickle, Infot10Stations.pickle
 
 1.2 reshapeGermanyStations.py 
 This script reads the raw DWD 10-min precipitation (resp temperature) data from one in-situ weather station and store the data into a single pickle file. 
