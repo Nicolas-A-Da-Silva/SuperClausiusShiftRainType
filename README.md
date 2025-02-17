@@ -10,6 +10,11 @@ This script identifies precipitation features based on 5-min radar precipitation
 Input files: radar_5min_01deg_YYYYMM.pickle  
 Output files: IdentifyRadarPFs_YYYYMM.pickle  
 
+0.2 ReshapeTrackedPFs.py  
+This script converts the monthly arrays (list of precipitation features at each time step) into object arrays (a list of time steps for each precipitation features) for the precipitation features detected in IdentifyPFs.py 
+Input files: IdentifyRadarPFs_YYYYMM.pickle
+Output files: TrackedPFv2_YYYYMM.pickle
+
 # 1) Reformating data files:
 
 1.1 makeInfoStations.py  
