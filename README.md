@@ -20,6 +20,8 @@ Output files: rr10min_ID.pickle, t10min_ID.pickle
 
 1.3 RegridRadar.py
 This script regrids the RADOLAN precipitation data from its original grid into a 0.1° grid for use in the tracking algorithm.
+Input files: radolan_YYYYMM.nc 
+Output files: radar_5min_01deg_YYYYMM_TIMEINDEX.pickle, radar_5min_01deg_YYYYMM.pickle
 
 1.4 makeRadarforStation.py
 This script converts 5-min radar precipitation and precipitation type data into radar 10-min precipitation and precipitation type at the location of the DWD weather stations (one file per station)
