@@ -12,28 +12,28 @@ Output files: IdentifyRadarPFs_YYYYMM.pickle
 
 # 1) Reformating data files:
 
-1.1 makeInfoStations.py
-This files reads the meta data (longitude, latitude, altitude, ...) of each DWD weather station and store the information in a pickle file (for the precipitation and temperature separately).
-Input files: geo10.txt (for precipitation and for temperature data)
+1.1 makeInfoStations.py  
+This files reads the meta data (longitude, latitude, altitude, ...) of each DWD weather station and store the information in a pickle file (for the precipitation and temperature separately).  
+Input files: geo10.txt (for precipitation and for temperature data)  
 Output files: Inforr10Stations.pickle, Infot10Stations.pickle
 
-1.2 reshapeGermanyStations.py 
-This script reads the raw DWD 10-min precipitation (resp temperature) data from one in-situ weather station and store the data into a single pickle file. 
-Input files: Inforr10Stations.pickle, InfoInstru_rr10min.txt, Infot10Stations.pickle
-Output files: rr10min_ID.pickle, t10min_ID.pickle
+1.2 reshapeGermanyStations.py  
+This script reads the raw DWD 10-min precipitation (resp temperature) data from one in-situ weather station and store the data into a single pickle file.  
+Input files: Inforr10Stations.pickle, InfoInstru_rr10min.txt, Infot10Stations.pickle  
+Output files: rr10min_ID.pickle, t10min_ID.pickle  
 
-1.3 RegridRadar.py
-This script regrids the RADOLAN precipitation data from its original grid into a 0.1° grid for use in the tracking algorithm.
-Input files: radolan_YYYYMM.nc 
-Output files: radar_5min_01deg_YYYYMM_TIMEINDEX.pickle, radar_5min_01deg_YYYYMM.pickle
+1.3 RegridRadar.py  
+This script regrids the RADOLAN precipitation data from its original grid into a 0.1° grid for use in the tracking algorithm.  
+Input files: radolan_YYYYMM.nc   
+Output files: radar_5min_01deg_YYYYMM_TIMEINDEX.pickle, radar_5min_01deg_YYYYMM.pickle  
 
-1.4 makeRadarforStation.py
-This script converts 5-min radar precipitation and precipitation type data into radar 10-min precipitation and precipitation type at the location of the DWD weather stations (one file per station)
-Input files: Inforr10Stations.pickle, prtype_5min_01deg_YYYYMM.pickle, rr10min_ID.pickle
-Output files: Radar_YYYYMM_STATIONINDEX.pickle, PrRad_IDSTATION.pickle
+1.4 makeRadarforStation.py  
+This script converts 5-min radar precipitation and precipitation type data into radar 10-min precipitation and precipitation type at the location of the DWD weather stations (one file per station)  
+Input files: Inforr10Stations.pickle, prtype_5min_01deg_YYYYMM.pickle, rr10min_ID.pickle  
+Output files: Radar_YYYYMM_STATIONINDEX.pickle, PrRad_IDSTATION.pickle  
 
 
 # 2) Deriving statistics:
 
-2.1 maketvsp_lightRadarv7.py
+2.1 maketvsp_lightRadarv7.py  
 This file derives the main statistics
