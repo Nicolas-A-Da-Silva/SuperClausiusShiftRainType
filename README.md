@@ -6,7 +6,9 @@ It contains:
 # 0) MCS Tracking data:
 
 0.1 IdentifyRadaPFs.py
-This script identifies precipitation features based on 5-min radar precipitation data.
+This script identifies precipitation features based on 5-min radar precipitation data
+Input files: radar_5min_01deg_YYYYMM.pickle
+Output files: IdentifyRadarPFs_YYYYMM.pickle
 
 # 1) Reformating data files:
 
