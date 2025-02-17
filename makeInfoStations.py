@@ -1,5 +1,7 @@
 #!/usr/bin/env python
-# This files reads the meta data (longitude, latitude, altitude, ...) of each DWD weather station and store the information in a pickle file (for the precipitation and temperature separately).
+### This files reads the meta data (longitude, latitude, altitude, ...) of each DWD weather station and store the information in a pickle file (for the precipitation and temperature separately).
+### Input files: geo10.txt (for precipitation and for temperature data)
+### Output files: Inforr10Stations.pickle, Infot10Stations.pickle"
 
 import pickle
 import numpy as np
@@ -18,6 +20,8 @@ import glob
 
 
 ############################################# RR 10 min ###########################################################
+### Use the geo10.txt files of the stations measuring precipitation.
+
 filename="geo10.txt"
 f = open(filename,"r")
 lines = f.readlines()
@@ -60,6 +64,7 @@ with open("Inforr10Stations.pickle",'wb') as f:
 
 
 ############################################### T 10 min #############################################################
+### Use the geo10.txt files of the stations measuring temperature.
 
 filename="geo10.txt"
 f = open(filename,"r")
