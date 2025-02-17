@@ -5,6 +5,10 @@ It contains:
 
 # 0) MCS Tracking data:
 
+0.1 IdentifyRadaPFs.py
+This script identify precipitation features based on 5-min radar precipitation data.
+
+
 # 1) Reformating data files:
 
 1.1 makeInfoStations.py
@@ -20,4 +24,4 @@ This script converts 5-min radar precipitation and precipitation type data into 
 # 2) Deriving statistics:
 
 2.1 maketvsp_lightRadarv7.py
-This file derive the main statistics
+This file derives the main statistics
