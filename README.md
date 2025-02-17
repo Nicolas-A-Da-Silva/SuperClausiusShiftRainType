@@ -6,7 +6,7 @@ It contains:
 # 0) MCS Tracking data:
 
 0.1 IdentifyRadaPFs.py
-This script identify precipitation features based on 5-min radar precipitation data.
+This script identifies precipitation features based on 5-min radar precipitation data.
 
 # 1) Reformating data files:
 
@@ -15,6 +15,8 @@ This files reads the meta data (longitude, latitude, altitude, ...) of each DWD 
 
 1.2 reshapeGermanyStations.py 
 This script reads the raw DWD 10-min precipitation (resp temperature) data from one in-situ weather station and store the data into a single pickle file. 
+Input files: Inforr10Stations.pickle, InfoInstru_rr10min.txt, Infot10Stations.pickle
+Output files: rr10min_ID.pickle, t10min_ID.pickle
 
 1.3 RegridRadar.py
 This script regrids the RADOLAN precipitation data from its original grid into a 0.1° grid for use in the tracking algorithm.
