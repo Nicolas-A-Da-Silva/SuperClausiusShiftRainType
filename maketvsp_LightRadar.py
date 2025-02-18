@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-### This script derives the main statistics for the T vs P relationship.
-### Input files:
-### Output files:
+### This script derives the main statistics for the T vs P relationship, gathering all the data for individual stations.
+### Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_ID.pickle, Light_StaSTATIONINDEX.pickle, rr10min_ID.pickle, t10min_ID.pickle
+### Output files: tvsp_lightRadar_STATIONINDEX.pickle, tvsp_lightRadar.pickle, tvsp_lightRadar_plotdataFIXBINOPTION.pickle
 
 import pickle
 import numpy as np
@@ -283,7 +283,7 @@ Cp = 1004.
 created = False
 
 
-if not(created): 
+if not(created): # Collect and store lightning, station, and precipitation type data for one station.
     iststr = sys.argv[1]
     ist = int(iststr)
     # Get id stations couples of t and pr
@@ -549,14 +549,14 @@ if not(created):
                     if (irad>=1):
                         light_all[itype,irad-1,iwet] = light_all[itype,irad-1,iwet] + list(lightl[indloc,irad-1])
 
-    with open("tvsp_lightRadarv7_" + iststr + ".pickle",'wb') as f:
+    with open("tvsp_lightRadar_" + iststr + ".pickle",'wb') as f:
         pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all],f)
 
         
 #concatenate
 if 0: # set as 1 if you want to concatenate all stations, once the first part is done.
        
-    with open("tvsp_lightRadarv7_0.pickle",'rb') as f:
+    with open("tvsp_lightRadar_0.pickle",'rb') as f:
         pr_alll,_,_,_,_,_,_ = pickle.load(f)
     
     ntypes = pr_alll.shape[0]
@@ -583,18 +583,16 @@ if 0: # set as 1 if you want to concatenate all stations, once the first part is
                 if (irad >= 1):
                     light_all[itype,irad-1,iwet] = []
 
-    nst = 519 ########################
+    nst = 519 #number of stations
     nevents = np.zeros((nst,ntypes,nrad,nwet))
     
     nnn = 0
     for ist in range(0,nst):
-        #print(ist)
         iststr = str(ist)
         try:
-            with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_typev7/tvsp_lightRadarv7_" + iststr + ".pickle",'rb') as f:
+            with open("tvsp_lightRadar_" + iststr + ".pickle",'rb') as f:
                 pr_alll,prrad_alll,prradm_alll,td_alll,temp_alll,tt_alll,light_alll = pickle.load(f)        
             
-            #print(len(pr_alll[0,1,0]) + len(pr_alll[1,1,0]) + len(pr_alll[2,1,0]) + len(pr_alll[3,1,0]))
             for itype in range(0,ntypes):
                 for iwet in range(0,nwet):
                     for irad in range(0,nrad):
@@ -612,18 +610,16 @@ if 0: # set as 1 if you want to concatenate all stations, once the first part is
         except:
             pass
             print(ist)
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_lightRadarv7v2.pickle",'wb') as f:
+    with open("tvsp_lightRadar.pickle",'wb') as f:
         pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents],f)
 
 
-if 1:      
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_lightRadarv7v2.pickle",'rb') as f:
+if 0: # Calculate the main statistics
+    with open("tvsp_lightRadar.pickle",'rb') as f:
         pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents = pickle.load(f)   
 
 
-
-    #FixedBinWidth = True
-    FixedBinWidth = sys.argv[1] 
+    FixedBinWidth = sys.argv[1] # option for choosing fixed bin widths or not
     if (FixedBinWidth == "True"):
         FixedBinWidth = True
     else:
@@ -647,9 +643,9 @@ if 1:
     nseas = 4
     
     
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/Inforr10Stations.pickle",'rb') as f:
+    with open("Inforr10Stations.pickle",'rb') as f:
         _,_,rrid,_,_,_ = pickle.load(f)    
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/Infot10Stations.pickle",'rb') as f:
+    with open("Infot10Stations.pickle",'rb') as f:
         rrlonloc,rrlatloc,tid,_,_,_ = pickle.load(f)
     rrlon = []
     rrlat = []
@@ -991,14 +987,10 @@ if 1:
                 prradallb_temp[irad,iwet] = prradbl
                 prradmallb_temp[irad,iwet] = prradmbl
                 tempallb[irad,iwet] = tempbl
-                #tempallb_ext[irad,iwet] = tempbextl
                 ttallb_temp[irad,iwet] = ttbl
                 if (irad>=1):
                     lightallb_temp[irad-1,iwet] = lightbl 
                 istallb_temp[irad,iwet] = istbl
-                #prallbpdf_temp[irad,iwet] = prbpdfloc
-                #prallbcdf_temp[irad,iwet] = prbcdfloc
-                #ballpdf_temp[irad,iwet] = bpdfloc
                 
         ## type, rad independent
         for itype in range(0,ntypes):
@@ -1310,7 +1302,7 @@ if 1:
     del pr_all, td_all, temp_all, light_all, tt_all
         
         
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_lightRadar_plotdatav7" + fixbinstr + ".pickle",'wb') as f:
+    with open("tvsp_lightRadar_plotdata" + fixbinstr + ".pickle",'wb') as f:
         pickle.dump([prb_temp,prb_td,prradb_temp,prradb_td,prradmb_temp,prradmb_td,lightb_temp,lightb_td,tdb,tdb_ext,tempb,
                      prallb_temp,prallb_td,prradallb_temp,prradallb_td,prradmallb_temp,prradmallb_td,lightallb_temp,lightallb_td,tdallb,
                      tempallb,prbtype_td,prbtype_temp,prradbtype_temp,prradbtype_td,prradmbtype_temp,prradmbtype_td,lightbtype_temp,
@@ -1324,6 +1316,3 @@ if 1:
                      hist_seas,hist_seas_temp,hist_allseas,hist_allseas_temp,nev_allseas,nev_allseas_temp,nev_seas,nev_seas_temp,
                      prbaaaseas_temp,prbaaaseas_td,prradbaaaseas_temp,prradbaaaseas_td,prradmbaaaseas_temp,prradmbaaaseas_td,
                      lightbaaaseas_temp,lightbaaaseas_td,tdbaaaseas,tdbaaaseas_ext,tempbaaaseas,nsamplesaaaseas,nsampleseffaaaseas,nsamplesindaaaseas],f)
-            
-            
-            
