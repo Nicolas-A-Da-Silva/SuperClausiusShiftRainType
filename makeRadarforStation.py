@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 ### This script converts 5-min radar precipitation and precipitation type data into radar 10-min precipitation and precipitation type at the location of the DWD weather stations (one file per station)
-### Input files: Inforr10Stations.pickle, prtype_5min_01deg_YYYYMM.pickle, rr10min_ID.pickle
+### Input files: radolan_YYYYMM.nc, Inforr10Stations.pickle, prtype_5min_01deg_YYYYMM.pickle, rr10min_ID.pickle
 ### Output files: Radar_YYYYMM_INDEXSTATION.pickle, PrRad_IDSTATION.pickle
 
 import pickle
