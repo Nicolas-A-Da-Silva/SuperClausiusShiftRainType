@@ -45,16 +45,22 @@ Output files: radar_5min_01deg_YYYYMM_TIMEINDEX.pickle, radar_5min_01deg_YYYYMM.
 1.5 makeRadarforStation.py  
 This script converts 5-min radar precipitation and precipitation type data into radar 10-min precipitation and precipitation type at the location of the DWD weather stations (one file per station)  
 Input files: Inforr10Stations.pickle, prtype_5min_01deg_YYYYMM.pickle, rr10min_ID.pickle  
-Output files: Radar_YYYYMM_STATIONINDEX.pickle, PrRad_IDSTATION.pickle  
+Output files: Radar_YYYYMM_INDEXSTATION.pickle, PrRad_IDSTATION.pickle  
 
-1.6 RegridLightning
+1.6 RegridLightning.py
 This scripts regrids EUCLID lightning strikes from their native grid to a 0.1° grid and stores the values in monthly files.  
 Input files: EUCLID_FL_CG_YYYYMMDD_HHmmss_YYYYMMDD_HHmmss.dat  
 Output files: EUCLID_YYYYMM.pickle
+
+1.7 makeLightforStation.py  
+This script gathers lightning data within a radius R of the stations, for 10 min and 6-hour centered time windows.  
+Input files: EUCLID_FL_CG_YYYYMMDD_HHmmss_YYYYMMDD_HHmmss.dat, Inforr10Stations.pickle  
+Output files: Light_YYYYMM.pickle, Light_StaINDEXSTATION.pickle, Light_StaINDEXSTATION_strat.pickle  
+
 
 # 2) Deriving statistics:
 
 2.1 maketvsp_LightRadar.py  
 This script derives the main statistics for the T vs P relationship, gathering all the data for individual stations.  
-Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaSTATIONINDEX.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle  
-Output files: tvsp_lightRadar_STATIONINDEX.pickle, tvsp_lightRadar.pickle, tvsp_lightRadar_plotdataFIXBINOPTION.pickle  
+Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaINDEXSTATION.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle  
+Output files: tvsp_lightRadar_INDEXSTATION.pickle, tvsp_lightRadar.pickle, tvsp_lightRadar_plotdataFIXBINOPTION.pickle  
