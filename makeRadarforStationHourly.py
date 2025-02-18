@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 ### This script converts 5-min radar precipitation and precipitation type data into radar hourly precipitation and precipitation type at the location of the DWD weather stations (one file per station)
-### Input files: Inforr10Stations.pickle, prtype_5min_01deg_YYYYMM.pickle, rr10min_ID.pickle
-### Output files: Radar_YYYYMM_INDEXSTATION.pickle, PrRad_IDSTATION.pickle
+### Input files: radolan_YYYYMM.nc, InforrHourlyStations.pickle, prtype_5min_01deg_YYYYMM.pickle, rrhourly_ID.pickle
+### Output files: RadarHourly_YYYYMM_INDEXSTATION.pickle, PrRadHourly_IDSTATION.pickle
 
 import pickle
 import numpy as np
@@ -31,27 +31,20 @@ if not(created):
     
     lat = ds['lat'][:]
     lon = ds['lon'][:]
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/InforrHourlyStations.pickle",'rb') as f:
+    with open("InforrHourlyStations.pickle",'rb') as f:
         rrlon,rrlat,rrid,_,_,_ = pickle.load(f)
-    #rrlon,rrlat,rrid,rralt,rrts,rrte
-
     
     year = yeamon[0:4]
     month = yeamon[4:6]
-    #fn = "/dataspace/mcs-extreme-precipitation-and-future-climate/work/radar/tracked/TrackedPFv2_" + yeamon + ".pickle"
-    #with open(fn, 'rb') as f:
-    #    ConvIndexLight, _, _, PFlistpr, _, _, _, _, _, _, _, _, _, _, _, _, ItPF, _, _, _, _, _, _, _, _ = pickle.load(f)   
 
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/radar/prtype/prtype_5min_01deg_" + yeamon + ".pickle", 'rb') as f:
+    with open("prtype_5min_01deg_" + yeamon + ".pickle", 'rb') as f:
         lon01,lat01,Prtype = pickle.load(f)
 
     Prtype[Prtype==3] = -1
     nst = rrid.shape[0]
-    
-    
-    #for ist in range(0,nst):
+       
     idloc = rrid[ist]
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/rrhourly_" + idloc + ".pickle",'rb') as f:
+    with open("rrhourly_" + idloc + ".pickle",'rb') as f:
         rrlon,rrlat,_,_,_,_,_,_,_ = pickle.load(f)
     
 
@@ -92,24 +85,20 @@ if not(created):
     # time, lat, lon
 
     
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/radar/" + yeamon + "/RadarHourly_" + yeamon + "_" + str(ist) + ".pickle",'wb') as f:
+    with open("RadarHourly_" + yeamon + "_" + str(ist) + ".pickle",'wb') as f:
         pickle.dump([PrH, Prmax, Prtype],f)
-if 0:    
 
 
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/InforrHourlyStations.pickle",'rb') as f:
+if 0:   # Concatenate months for each station
+
+    with open("InforrHourlyStations.pickle",'rb') as f:
         _,_,rrid,_,_,_ = pickle.load(f)
     nst = rrid.shape[0]
     nt = int(((datetime(2019,4,1) - datetime(2007,1,1)).total_seconds())/(60.*60))
-    #prten = np.nan * np.zeros((nst,nt))
-    #prtype = np.nan * np.zeros((nst,nt))
-    #prmax = np.nan * np.zeros((nst,nt))
 
     for ist in range(0,nst):
         print(ist)
         idloc = rrid[ist]
-
-
 
         prHl = np.nan * np.zeros((nt))
         prtypel = np.nan * np.zeros((nt))
@@ -134,7 +123,7 @@ if 0:
                 yeamon = yearstr + monstr
                 
                 try:
-                    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/radar/" + yeamon + "/RadarHourly_" + yeamon + "_" + str(ist) + ".pickle",'rb') as f:
+                    with open("RadarHourly_" + yeamon + "_" + str(ist) + ".pickle",'rb') as f:
                         prHll, prmaxll, prtypell = pickle.load(f)
             
                     its = int(((datetime(year,month,1) - datetime(2007,1,1)).total_seconds())/(60.*60))
@@ -147,12 +136,6 @@ if 0:
                     #indtl[its:ite] = True
                 except:
                     print(ist,yeamon)
-
-  
             
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/radar/PrRadHourly_" + idloc + ".pickle",'wb') as f:
+        with open("PrRadHourly_" + idloc + ".pickle",'wb') as f:
             pickle.dump([prHl,prtypel,prmaxl],f) 
-
-
-    #with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/PrG.pickle",'rb') as f:
-    #    ilonlat,prG,tG,prtype = pickle.load(f)
