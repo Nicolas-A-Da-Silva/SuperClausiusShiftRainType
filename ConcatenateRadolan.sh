@@ -1,6 +1,6 @@
 #!/bin/bash
 ### This script concatenates the RADOLAN 5-min files into monthly files
-### Input files: hdfd_miub_drnet00_l3_rr_v00_YYYYMMHHmmssmsms.nc
+### Input files: hdfd_miub_drnet00_l3_rr_v00_YYYYMMHHDDmmss.nc
 ### Output files: radolan_YYYYMM.nc
 
 year=$(pwd)
