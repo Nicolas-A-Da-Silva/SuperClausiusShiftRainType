@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 ### This script reads the raw DWD 10-min precipitation (resp temperature) data from one in-situ weather station and store the data into a single pickle file. 
-### Input files: Inforr10Stations.pickle, InfoInstru_rr10min.txt, Infot10Stations.pickle
+### Input files: Inforr10Stations.pickle, InfoInstru_rr10min.txt, produkt_zehn_min_rr_YYYYMMDD_YYYYMMDD_IDSTATION.txt, Infot10Stations.pickle, produkt_zehn_min_tu_YYYYMMDD_YYYYMMDD_IDSTATION.txt
 ### Output files: rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle
 
 import pickle
