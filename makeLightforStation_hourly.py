@@ -1,4 +1,8 @@
 #!/usr/bin/env python
+### This script is the equivalent of makeLightforStation.py but for the hourly station data set. It gathers lightning data within a radius R of the hourly stations, for 1-hour and 6-hour centered time windows.
+### Input files: EUCLID_FL_CG_YYYYMMDD_HHmmss_YYYYMMDD_HHmmss.dat, InforrHourlyStations.pickle
+### Output files: LightHourly_YYYYMM.pickle, LightHourly_StaINDEXSTATION.pickle, LightHourly_StaINDEXSTATION_strat.pickle
+
 import pickle
 import numpy as np
 import os
@@ -15,20 +19,14 @@ import glob
 import sys
 from calendar import monthrange
 
-# get lightning data around stations
-#yeamon = sys.argv[1]
-#yeamon = "201005"
-created = True
-
-
+created = False
 
 distrad = np.array([4,5,6,7,8,10,12,15,20,30,50,100,150,200,300]) # in km
 nrad = len(distrad)
 Rt = 6371
 
 if not(created):
-    #lon_EUC = np.arange(-13,38,0.064) # OLD 30 min files
-    #lat_EUC = np.arange(30.,60.,0.045)
+    yeamon = sys.argv[1]# YYYYMM, e.g. "201507"
 
     lon_EUC = np.arange(5,16.005,0.071)
     lat_EUC = np.arange(47,56,0.045)
@@ -47,10 +45,6 @@ if not(created):
     nttarg = int(ndays*24)
     ntbrut = int(ndays*6*24)
     lightcount = np.zeros((nttarg,nlon_EUC,nlat_EUC))
-
-    #os.chdir("/home/nicolas.dasilva/labspaces/mcs-extreme-precipitation-and-future-climate/data/inbox/EUCLID/" + year + "/")
-    os.chdir("/home/nicolas.dasilva/labspaces/mcs-extreme-precipitation-and-future-climate/data/inbox/EUCLID/Germany/" + year + "/" + month + "/")
-
 
     for it in range(0,ntbrut):
         #print(it)
@@ -75,7 +69,6 @@ if not(created):
         
         
         fn = "EUCLID_FL_CG_" + yeamon + daystr + "_" + hourstr + minstr + "00_" + yeamon + daystr + "_" + hourstr + minstr[0] +  "959.dat"
-        #EUCLID_FL_CG_20050107_003000_20050107_003959.dat
         lightcountloc = np.loadtxt(fn, unpack = True, skiprows = 4)
         lightcountloc = lightcountloc[:,-1::-1]
         
@@ -89,45 +82,10 @@ if not(created):
 
     IT = -1
     lightcount[IT,:,:] = lightcountll
-        
-
-    """
-    for it in range(0,ntbrut):
-        print(it)
-        day = int(it/48) + 1
-        if (day<10):
-            daystr = "0" + str(day)
-        else:
-            daystr = str(day)
-        
-        hour = int((it - 48*int(it/48))/2)
-        
-        if (hour<10):
-            if (it%2==0):
-                hourstart = "0" + str(hour) + "0000"
-                hourend = "0" + str(hour) + "2959"
-            else:
-                hourstart = "0" + str(hour) + "3000"
-                hourend = "0" + str(hour) + "5959"
-        else:     
-            if (it%2==0):
-                hourstart = str(hour) + "0000"
-                hourend = str(hour) + "2959"
-            else:
-                hourstart = str(hour) + "3000"
-                hourend = str(hour) + "5959" 
-          
-        fn = "EUCLID_" + yeamon + daystr + "_" + hourstart + "_" + yeamon + daystr + "_" + hourend + "_CG.dat"
-        lightcountloc = np.loadtxt(fn, unpack = True, skiprows = 4)
-        
-        lightcount[it,:,:] = lightcountloc[:,-1::-1]
-        """
-        
-
-
+    
   
     # Reshape EUCLID according to rain stations
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/InforrHourlyStations.pickle",'rb') as f:
+    with open("InforrHourlyStations.pickle",'rb') as f:
         _,_,rrid,_,_,_ = pickle.load(f)
     
     nst = rrid.shape[0]
@@ -201,10 +159,11 @@ if not(created):
 
     
     
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Lightning/LightHourly_" + yeamon + ".pickle",'wb') as f:
+    with open("LightHourly_" + yeamon + ".pickle",'wb') as f:
         pickle.dump([lightbrut],f)
-if 1:             
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/InforrHourlyStations.pickle",'rb') as f:
+        
+if 0:  # Concatenate months for a single station
+    with open("InforrHourlyStations.pickle",'rb') as f:
         _,_,rrid,_,_,_ = pickle.load(f)
     nst = rrid.shape[0]
 
@@ -218,11 +177,8 @@ if 1:
                 monstr = "0" + str(month)
             else:
                 monstr = str(month)
-            
-            
             yeamon = yearstr + monstr
-                 
-            with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Lightning/LightHourly_" + yeamon + ".pickle",'rb') as f:
+            with open("LightHourly_" + yeamon + ".pickle",'rb') as f:
                 lightl, = pickle.load(f)
             
             if (year==2005 and month==1):
@@ -230,15 +186,14 @@ if 1:
             else:
                 light = np.concatenate((light,lightl[ist,:,:]),axis=0)
 
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Lightning/LightHourly_Sta" + str(ist) + ".pickle",'wb') as f:
+    with open("LightHourly_Sta" + str(ist) + ".pickle",'wb') as f:
         pickle.dump([light],f) 
 
 
-
-if 0:
+if 0: # For the definition of stratiform precipitation
     iststr = sys.argv[1]
     ist = int(iststr)
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Lightning/LightHourly_Sta" + iststr + ".pickle",'rb') as f:
+    with open("LightHourly_Sta" + iststr + ".pickle",'rb') as f:
         lightsta, = pickle.load(f)
 
     nt = len(lightsta[:,0])
@@ -250,26 +205,5 @@ if 0:
             iend = min(it+int(dt/60.)+1,nt)
 
             lightsta_temp[it,irad] = np.sum(lightsta[istart:iend,irad])    
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Lightning/LightHourly_Sta" + iststr + "_strat.pickle",'wb') as f:
+    with open("LightHourly_Sta" + iststr + "_strat.pickle",'wb') as f:
         pickle.dump([lightsta_temp],f)    
-
-if 0:
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Light_201007.pickle",'rb') as f:
-        light30, = pickle.load(f)
-        
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Lightning/Light_201007.pickle",'rb') as f:
-        light10, = pickle.load(f)
-      
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Lightning/Light_Sta0.pickle",'rb') as f:
-        lightsta, = pickle.load(f)  
-      
-    itstart = int((datetime(2010,7,1) - datetime(2005,1,1)).total_seconds()/(60.*10.))  
-    ist = 0    
-    ll30 = light10[:,0:-2,0] + light10[:,1:-1,0] + light10[:,2::,0]
-    ll30 = ll30[0::3]
-    print(np.nansum(ll30))
-    print(np.nansum(light30[:,:,0]))
-
-    plt.plot(ll30,'b')
-    plt.plot(light30[0,:,2],'r')
-    plt.axis([460,490,0,15])
