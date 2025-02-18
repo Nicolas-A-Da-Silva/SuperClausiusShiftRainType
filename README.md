@@ -34,19 +34,23 @@ Output files: rr10min_ID.pickle, t10min_ID.pickle
 
 1.3 ConcatenateRadolan.sh  
 This script concatenates the RADOLAN 5-min files into monthly files  
-Input files: hdfd_miub_drnet00_l3_rr_v00_YYYYMMHHmmssmsms.nc  
+Input files: hdfd_miub_drnet00_l3_rr_v00_YYYYMMDDHHmmss.nc  
 Output files: radolan_YYYYMM.nc  
 
-1.3 RegridRadar.py  
+1.4 RegridRadar.py  
 This script regrids the RADOLAN precipitation data from its original grid into a 0.1° grid for use in the tracking algorithm.  
 Input files: radolan_YYYYMM.nc   
 Output files: radar_5min_01deg_YYYYMM_TIMEINDEX.pickle, radar_5min_01deg_YYYYMM.pickle  
 
-1.4 makeRadarforStation.py  
+1.5 makeRadarforStation.py  
 This script converts 5-min radar precipitation and precipitation type data into radar 10-min precipitation and precipitation type at the location of the DWD weather stations (one file per station)  
 Input files: Inforr10Stations.pickle, prtype_5min_01deg_YYYYMM.pickle, rr10min_ID.pickle  
 Output files: Radar_YYYYMM_STATIONINDEX.pickle, PrRad_IDSTATION.pickle  
 
+1.6 RegridLightning
+This scripts regrids EUCLID lightning strikes from their native grid to a 0.1° grid and stores the values in monthly files.
+Input files: EUCLID_FL_CG_YYYYMMDD_HHmmss_YYYYMMDD_HHmmss.dat
+Output files: EUCLID_YYYYMM.pickle
 
 # 2) Deriving statistics:
 
