@@ -32,6 +32,11 @@ This script reads the raw DWD 10-min precipitation (resp temperature) data from 
 Input files: Inforr10Stations.pickle, InfoInstru_rr10min.txt, Infot10Stations.pickle  
 Output files: rr10min_ID.pickle, t10min_ID.pickle  
 
+1.3 ConcatenateRadolan.sh  
+This script concatenates the RADOLAN 5-min files into monthly files  
+Input files: hdfd_miub_drnet00_l3_rr_v00_YYYYMMHHmmssmsms.nc  
+Output files: radolan_YYYYMM.nc  
+
 1.3 RegridRadar.py  
 This script regrids the RADOLAN precipitation data from its original grid into a 0.1° grid for use in the tracking algorithm.  
 Input files: radolan_YYYYMM.nc   
