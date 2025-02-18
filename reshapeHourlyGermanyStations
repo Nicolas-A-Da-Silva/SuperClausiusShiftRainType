@@ -1,4 +1,8 @@
 #!/usr/bin/env python
+### This script reads the raw DWD hourly precipitation (resp temperature) data from one in-situ weather station and store the data into a single pickle file. 
+### Input files: InforrHourlyStations.pickle, produkt_rr_stunde_YYYYMMDD_YYYYMMDD_IDSTATION.txt, InfotdHourlyStations.pickle, produkt_td_stunde_YYYYMMDD_YYYYMMDD_IDSTATION.txt
+### Output files: rrhourly_IDSTATION.pickle, thourly_IDSTATION.pickle
+
 import pickle
 import numpy as np
 import os
@@ -17,12 +21,11 @@ import sys
 ist = sys.argv[1]
 ist = int(ist)
 
-#ist = 6
-if 0:
+if 1:
     try:
         ## RR hourly ##
-        
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/InforrHourlyStations.pickle", 'rb') as f:
+
+        with open("InforrHourlyStations.pickle", 'rb') as f:
             rrlon, rrlat, rrid, rralt, rrts, rrte = pickle.load(f)
 
         rrlon = rrlon[ist]
@@ -31,35 +34,10 @@ if 0:
         rralt = rralt[ist]
         rrts = rrts[ist]
         rrte = rrte[ist]
-        
     
-        pref = "/dataspace/mcs-extreme-precipitation-and-future-climate/inbox/GermanyStations/hourly/precip_hourly/produkt_rr_stunde_*" + rrid + "*.txt"
+        pref = "produkt_rr_stunde_*" + rrid + "*.txt"
         filelist=glob.glob(pref)
-        nfiles = len(filelist)
-        
-        #for ifile in range(0,nfiles):
-        #    filename=filelist[ifile]
-        #    f = open(filename,"r")
-        #    lines = f.readlines()
-        #    minind = int(lines[1].split(";")[1][0:8])
-        #    if (minind ==  1 and int(lines[1].split(";")[1][0:8])>0):          
-        #        rrts = lines[1].split(";")[1][0:8]
-        #    maxind = np.argmax([int(rrte),int(lines[-1].split(";")[1][0:8])])
-        #    if (maxind ==  1 and int(lines[-1].split(";")[1][0:8])>0):          
-        #        rrte = lines[-1].split(";")[1][0:8]    
-    
-         
-        #datest = datetime(int(rrts[0:4]),int(rrts[4:6]),int(rrts[6:8]))
-        #dateen = datetime(int(rrte[0:4]),int(rrte[4:6]),int(rrte[6:8]),23,50) # included
-        #nt = int((((dateen - datest).total_seconds())/(60*10))+1)
-        #pr = np.zeros((nt))
-        #pr[:] = np.nan
-        #qn = np.zeros((nt))
-        #qn[:] = np.nan
-        #dur = np.zeros((nt))
-        #dur[:] = np.nan
-        #newtloc = np.zeros((nt))
-        #newtloc[:] = np.nan            
+        nfiles = len(filelist)  
          
         for ifile in range(0,nfiles):
             filename=filelist[ifile]
@@ -67,20 +45,15 @@ if 0:
             lines = f.readlines()    
             prloc = []
             tloc = []
-            #durloc = []
             qnloc = [] # quality index 1: only formal control   2: controlled with individually defined criteria  3 : routine Qualimet -> recommended >= 2
             newtloc = [9]
             for x in lines:
                 prloc.append(x.split(";")[3])
-                #durloc.append(x.split(";")[4])
                 tloc.append(x.split(";")[1])
                 qnloc.append(x.split(";")[2])
             prloc = np.asarray(prloc)
             prloc = prloc[1:].astype(float)
             prloc[prloc==-999] = np.nan
-            #durloc = np.asarray(durloc)
-            #durloc = durloc[1:].astype(float)
-            #durloc[durloc==-999] = np.nan
             qnloc = np.asarray(qnloc)
             qnloc = qnloc[1:].astype(float)
             qnloc[qnloc==-999] = np.nan
@@ -93,39 +66,30 @@ if 0:
                 tll = tloc[it]
                 dateloc = datetime(int(tll[0:4]),int(tll[4:6]),int(tll[6:8]),int(tll[8:10]))   
                 tlll = (dateloc - datetime(1900,1,1,0)).total_seconds()/60.
-                #itloc = int((dateloc-datest).total_seconds()/(60*10))
                 if (dateloc.year<2000): #from MEZ to UTC
-                    #itloc = max(itloc - 6,0)
                     tlll = tlll - 60
                 ttloc.append(tlll) 
-                    
-                #pr[itloc] = prloc[it]
-                #qn[itloc] = qnloc[it]
-                #dur[itloc] = durloc[it]
             if (ifile==0):
                 tt = ttloc
                 pr = prloc
                 qn = qnloc
-                #dur = durloc
             else:
                 tt = tt + ttloc
                 pr = np.concatenate((pr,prloc))
                 qn = np.concatenate((qn,qnloc))
-                #dur = np.concatenate((dur,durloc))
         
         tt, ind = np.unique(tt,return_index=True)
         pr = pr[ind]
         qn = qn[ind]
-        #dur = dur[ind]
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/rrhourly_" + rrid + ".pickle",'wb') as f:
+        with open("rrhourly_" + rrid + ".pickle",'wb') as f:
             pickle.dump([rrlon,rrlat,rrid,rralt,rrts,rrte,pr,qn,tt],f)
     except:
         print(ist,"rr")
 
-if 1:
+if 0:
     try:    
         ## T 10 min ##
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/InfotdHourlyStations.pickle", 'rb') as f:
+        with open("InfotdHourlyStations.pickle", 'rb') as f:
             rrlon, rrlat, rrid, rralt, rrts, rrte = pickle.load(f)
         
         rrlon = rrlon[ist]
@@ -135,7 +99,7 @@ if 1:
         rrts = rrts[ist]
         rrte = rrte[ist]
         
-        pref = "/dataspace/mcs-extreme-precipitation-and-future-climate/inbox/GermanyStations/hourly/td_hourly/produkt_td_stunde_*_" + rrid + ".txt" 
+        pref = "produkt_td_stunde_*_" + rrid + ".txt" 
         filelist=glob.glob(pref)
         nfiles = len(filelist)
         
@@ -195,107 +159,7 @@ if 1:
         qn = qn[ind]
         td = td[ind]
         temp = temp[ind]
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/thourly_" + rrid + ".pickle",'wb') as f:
+        with open("thourly_" + rrid + ".pickle",'wb') as f:
             pickle.dump([rrlon,rrlat,rrid,rralt,rrts,rrte,qn,temp,td,tt],f)
     except:
         print(ist,"tt")
-
-if 0:
-    try:    
-        ## Wind 10 min ##
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/Infow10Stations.pickle",'rb') as f:
-            rrlon,rrlat,rrid,rralt,rrts,rrte = pickle.load(f)
-        
-        rrlon = rrlon[ist]
-        rrlat = rrlat[ist]
-        rrid = rrid[ist]
-        rralt = rralt[ist]
-        rrts = rrts[ist]
-        rrte = rrte[ist]
-        
-        pref = "/dataspace/mcs-extreme-precipitation-and-future-climate/inbox/GermanyStations/wind_10min/produkt_zehn_min_ff_*_" + rrid + ".txt" 
-        filelist=glob.glob(pref)
-        nfiles = len(filelist)
-        
-        #for ifile in range(0,nfiles):
-        #    filename=filelist[ifile]
-        #    f = open(filename,"r")
-        #    lines = f.readlines()
-        #    minind = int(lines[1].split(";")[1][0:8])
-        #    if (minind ==  1 and int(lines[1].split(";")[1][0:8])>0):          
-        #        rrts = lines[1].split(";")[1][0:8]
-        #    maxind = np.argmax([int(rrte),int(lines[-1].split(";")[1][0:8])])
-        #    if (maxind ==  1 and int(lines[-1].split(";")[1][0:8])>0):          
-        #        rrte = lines[-1].split(";")[1][0:8]    
-        
-        
-        #datest = datetime(int(rrts[0:4]),int(rrts[4:6]),int(rrts[6:8]))
-        #dateen = datetime(int(rrte[0:4]),int(rrte[4:6]),int(rrte[6:8]),23,50) # included
-        #nt = int((((dateen - datest).total_seconds())/(60*10))+1)
-        #temp = np.zeros((nt))
-        #temp[:] = np.nan
-        #td = np.zeros((nt))
-        #td[:] = np.nan
-        #press = np.zeros((nt))
-        #press[:] = np.nan   
-        #qn = np.zeros((nt))
-        #qn[:] = np.nan
-        
-        
-        for ifile in range(0,nfiles):
-            filename=filelist[ifile]
-            f = open(filename,"r")
-            lines = f.readlines()
-            wsloc = []
-            wdloc = []
-            qnloc = [] # quality index 1: only formal control   2: controlled with individually defined criteria  3 : routine Qualimet -> recommended >= 2
-            tloc = []
-            for x in lines:
-                wsloc.append(x.split(";")[3]) # m / s
-                wdloc.append(x.split(";")[4]) # deg
-                tloc.append(x.split(";")[1])
-                qnloc.append(x.split(";")[2])
-                
-            wsloc = np.asarray(wsloc)
-            wsloc = wsloc[1:].astype(float)
-            wsloc[wsloc==-999] = np.nan
-            wdloc = np.asarray(wdloc)
-            wdloc = wdloc[1:].astype(float)
-            wdloc[wdloc==-999] = np.nan
-            qnloc = np.asarray(qnloc)
-            qnloc = qnloc[1:].astype(float)
-            qnloc[qnloc==-999] = np.nan
-            tloc = np.asarray(tloc)
-            tloc = tloc[1:]
-            
-            ttloc=[]
-            ntloc = tloc.shape[0]
-            for it in range(0,ntloc):
-                tll = tloc[it]
-                dateloc = datetime(int(tll[0:4]),int(tll[4:6]),int(tll[6:8]),int(tll[8:10]),int(tll[10:12]))   
-                tlll = (dateloc - datetime(1900,1,1,0)).total_seconds()/60.
-                #itloc = int((dateloc-datest).total_seconds()/(60*10))
-                if (dateloc.year<2000): #from MEZ to UTC
-                    #itloc = max(itloc - 6,0)
-                    tlll = tlll - 60
-    
-                ttloc.append(tlll) 
-            if (ifile==0):
-                tt = ttloc
-                ws = wsloc
-                wd = wdloc
-                qn = qnloc
-            else:
-                tt = tt + ttloc
-                ws = np.concatenate((ws,wsloc))
-                qn = np.concatenate((qn,qnloc))
-                wd = np.concatenate((wd,wdloc))
-        
-        tt, ind = np.unique(tt,return_index=True)
-        ws = ws[ind]
-        qn = qn[ind]
-        wd = wd[ind]
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/w10min_" + rrid + ".pickle",'wb') as f:
-            pickle.dump([rrlon,rrlat,rrid,rralt,rrts,rrte,ws,wd,qn,tt],f)
-    except:
-        print(ist,"tt")(base) 
