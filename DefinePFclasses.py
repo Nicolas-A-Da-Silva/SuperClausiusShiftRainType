@@ -24,7 +24,7 @@ trackfilename = "TrackedPFv2_" + yeamon + ".pickle"
 trackfilenameout = "TrackedPFv2_" + yeamon + ".pickle"
 
 with open(trackfilename, 'rb') as f:
-    _, _, PFlist, PFlistpr, AccArea, LonPF, LatPF, PrPF, PrPFF, ParSplnum, Mergenum, Splnum, Diemerge, MinorAxeEll, MajorAxeEll, OrientEll, ItPF, PFnumn, Lon, Lat, Wsize, thPF, precision, jacc, loss = pickle.load(f)    
+    PFlist, PFlistpr, AccArea, LonPF, LatPF, PrPF, PrPFF, ParSplnum, Mergenum, Splnum, Diemerge, MinorAxeEll, MajorAxeEll, OrientEll, ItPF, PFnumn, Lon, Lat, Wsize, thPF, precision, jacc, loss = pickle.load(f)    
     
 nPF = LonPF.shape[0]
 ConvIndexLight = np.zeros((nPF))
