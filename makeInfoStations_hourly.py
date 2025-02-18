@@ -1,4 +1,8 @@
 #!/usr/bin/env python
+### This files reads the meta data (longitude, latitude, altitude, ...) of each DWD hourly weather station and store the information in a pickle file (for the precipitation and temperature separately).
+### Input files: RR_Stundenwerte_Beschreibung_Stationen.txt, TD_Stundenwerte_Beschreibung_Stationen.txt
+### Output files: InforrHourlyStations.pickle, InfotdHourlyStations.pickle
+
 import pickle
 import numpy as np
 import os
@@ -14,7 +18,7 @@ from datetime import datetime, timedelta
 import glob
     
 ## RR hourly
-filename="/dataspace/mcs-extreme-precipitation-and-future-climate/inbox/GermanyStations/hourly/precip_hourly/RR_Stundenwerte_Beschreibung_Stationen.txt"
+filename="RR_Stundenwerte_Beschreibung_Stationen.txt"
 f = open(filename,"r",errors='ignore')
 lines = f.readlines()
 rrid = []
@@ -38,11 +42,11 @@ rralt=np.asarray(rralt).astype(float)
 rrts=np.asarray(rrts)
 rrte=np.asarray(rrte)
 
-with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/InforrHourlyStations.pickle",'wb') as f:
+with open("InforrHourlyStations.pickle",'wb') as f:
     pickle.dump([rrlon,rrlat,rrid,rralt,rrts,rrte],f)
   
 ## Td hourly
-filename="/dataspace/mcs-extreme-precipitation-and-future-climate/inbox/GermanyStations/hourly/td_hourly/TD_Stundenwerte_Beschreibung_Stationen.txt"
+filename="TD_Stundenwerte_Beschreibung_Stationen.txt"
 f = open(filename,"r",errors='ignore')
 lines = f.readlines()
 rrid = []
@@ -66,5 +70,5 @@ rralt=np.asarray(rralt).astype(float)
 rrts=np.asarray(rrts)
 rrte=np.asarray(rrte)
 
-with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/InfotdHourlyStations.pickle",'wb') as f:
+with open("InfotdHourlyStations.pickle",'wb') as f:
     pickle.dump([rrlon,rrlat,rrid,rralt,rrts,rrte],f)
