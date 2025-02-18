@@ -1,0 +1,819 @@
+#!/usr/bin/env python
+### This script derives the main statistics for the T vs P  hourly relationship, gathering all the data for individual stations.
+### Input files: InforrHourlyStations.pickle, InfotdHourlyStations.pickle, PrRadHourly_IDSTATION.pickle, LightHourly_StaINDEXSTATION.pickle, rrhourly_IDSTATION.pickle, thourly_IDSTATION.pickle
+### Output files: tvsp_lightRadar_hourly_INDEXSTATION.pickle, tvsp_lightRadar_hourly.pickle, tvsp_lightRadar_plotdata_hourly.pickle
+
+
+import pickle
+import numpy as np
+import os
+import netCDF4 as nc
+import matplotlib.pyplot as plt
+import matplotlib as mpl
+from cartopy import config
+import cartopy.crs as ccrs
+import copy
+import pylab
+from scipy import interpolate
+from datetime import datetime, timedelta
+import glob
+import sys
+from matplotlib.ticker import ScalarFormatter
+from scipy.stats import bootstrap
+from scipy.stats import gamma
+from scipy.optimize import least_squares
+from scipy.integrate import solve_ivp
+from scipy.integrate import odeint
+from mpl_toolkits.axes_grid1 import host_subplot
+import mpl_toolkits.axisartist as AA
+      
+def calcperc(td,pr,light,tt,nevents,nbins,irad,perc,binpdf):
+    nt = len(pr)
+    nsamplesloc = int(nt/nbins)
+    nst = len(nevents)
+    nperc=len(perc)
+    npdf = len(binpdf)-1
+    
+    tdbl = np.nan*np.zeros((nbins))
+    ttbl = np.nan*np.zeros((nbins),dtype='object')
+    istbl = np.nan*np.zeros((nbins),dtype='object')
+    prbl = np.nan*np.zeros((nbins,nperc,3))
+    tdbextl = np.nan*np.zeros((nbins,nperc))
+    prbpdfloc = np.nan*np.zeros((nbins,npdf))
+    prbcdfloc = np.nan*np.zeros((nbins,npdf+1))
+    bpdfloc = np.nan*np.zeros((nbins,npdf))                       
+    lightbl = np.nan*np.zeros((nbins,nperc,3))
+    
+    if (nsamplesloc>500.):
+        indsort = np.argsort(td)
+        tdll = td[indsort]
+        prll = pr[indsort]
+        if (irad >= 1):
+            lightll = light[indsort]
+        ttll = tt[indsort]
+        diff = np.ones((len(indsort)))
+        isst = np.zeros((len(indsort)))
+        for ist in range(0,nst):
+            cumulevents = np.sum(nevents[0:(ist+1)])
+            diffloc = (cumulevents - indsort)
+            ind = np.logical_and(diff<=0,diffloc>0)
+            isst[ind] = ist
+            diff = diffloc
+        
+        for ibin in range(0,nbins):
+            indst = ibin*nsamplesloc
+            inden = (ibin+1)*nsamplesloc
+            tdbl[ibin] = np.mean(tdll[indst:inden])
+            for iperc in range(0,nperc):
+                prbl[ibin,iperc,1] = np.nanpercentile(prll[indst:inden]/10.,perc[iperc])
+                percinf = max(perc[iperc] - (100 - perc[iperc]),0)
+                percsup = min(100,2*perc[iperc])
+                ind = np.logical_and(prll[indst:inden]/10.>=np.nanpercentile(prll[indst:inden]/10.,percinf),prll[indst:inden]/10.<=np.nanpercentile(prll[indst:inden]/10.,percsup))
+                tdbextl[ibin,iperc] = np.median(tdll[indst:inden][ind])                      
+                percup = 100.*(nsamplesloc*perc[iperc]/100. + 1.96*np.sqrt(nsamplesloc*perc[iperc]*(1-perc[iperc]/100.)/100.))/(nsamplesloc)
+                if (percup<100.):
+                    prbl[ibin,iperc,2] = np.nanpercentile(prll[indst:inden]/10.,percup)
+                perclow = 100.*(nsamplesloc*perc[iperc]/100. - 1.96*np.sqrt(nsamplesloc*perc[iperc]*(1-perc[iperc]/100.)/100.))/(nsamplesloc)
+                if (perclow>0):
+                    prbl[ibin,iperc,0] = np.nanpercentile(prll[indst:inden]/10.,perclow)
+                                    
+                if (irad>=1):
+                    lightbl[ibin,iperc,1] = np.nanpercentile(lightll[indst:inden],perc[iperc])                   
+                    if (percup<100.):
+                        lightbl[ibin,iperc,2] = np.nanpercentile(lightll[indst:inden],percup)
+                        if (perclow>0):
+                            lightbl[ibin,iperc,0] = np.nanpercentile(lightll[indst:inden],perclow)
+                                
+
+                            
+        indloc = (prll[indst:inden]/10. >= prbl[ibin,-2,1])
+        ttbl[ibin] = ttll[indst:inden][indloc]
+        istbl[ibin] = isst[indst:inden][indloc]
+        prbpdfloc[ibin,:], _ = np.histogram(60.*prll[indst:inden]/10.,bins=binpdf,density=True)                       
+        yloc = 60.*prll[indst:inden]/10. 
+        for iibin in range(0,npdf):
+            ind = np.logical_and(yloc>=binpdf[iibin],yloc<=binpdf[iibin+1])
+            bpdfloc[ibin,iibin] = np.median(yloc[ind])                   
+
+        for iibin in range(0,npdf+1):
+            prbcdfloc[ibin,iibin] = np.sum(prll[indst:inden]/10.<=binpdf[iibin])
+
+
+    return nsamplesloc,tdbl,tdbextl,prbl,lightbl,ttbl,istbl,prbpdfloc,prbcdfloc,bpdfloc
+
+
+    
+alpha = 0.065
+Ra = 287.
+g = 9.81
+Cp = 1004.
+
+created = False
+
+
+if not(created):  
+    # Get id stations couples of t and pr
+    iststr = sys.argv[1]
+    with open("InforrHourlyStations.pickle",'rb') as f:
+        _,_,rrid,_,_,_ = pickle.load(f)    
+    with open("InfotdHourlyStations.pickle",'rb') as f:
+        _,_,tid,_,_,_ = pickle.load(f)
+    stid = []
+    for ist in range(0,tid.shape[0]):
+        if tid[ist] in rrid:
+            stid.append(tid[ist])
+    
+    nst = len(stid)
+    indstrr = np.isin(rrid,stid)
+
+    
+    # Create and initialise arrays
+    altth = 1000
+    ntypes = 4 # stratiform, isolated convective, mcs, undefined
+    threshpr = 0.1 # mm/h
+    nwet = 2
+    
+    ist = int(iststr)
+    idloc=stid[ist]
+    
+    # Load Radar
+    with open("PrRadHourly_" + idloc + ".pickle",'rb') as f:
+        prradl,prtypel,prradml = pickle.load(f) 
+
+    iststa = np.where(indstrr)[0][ist]
+    with open("LightHourly_Sta" + str(iststa) + ".pickle",'rb') as f:
+        lightl, = pickle.load(f) 
+
+    nrad = lightl.shape[1] + 1 # 0 no lightning, then rad
+    
+    pr_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prrad_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prradm_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    td_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    tt_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    temp_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    light_all = np.zeros((ntypes,nrad-1,nwet),dtype='object')
+    
+    for itype in range(0,ntypes):
+        for irad in range(0,nrad):    
+            for iwet in range(0,nwet):
+                pr_all[itype,irad,iwet] = []
+                prrad_all[itype,irad,iwet] = []
+                prradm_all[itype,irad,iwet] = []
+                td_all[itype,irad,iwet] = []
+                temp_all[itype,irad,iwet] = []
+                tt_all[itype,irad,iwet] = []
+                if (irad>=1):
+                    light_all[itype,irad-1,iwet] = []
+
+    # RR
+    with open("rrhourly_" + idloc + ".pickle",'rb') as f:
+        rrlon,rrlat,rrid,rralt,rrts,rrte,pr,qn,tt_rr = pickle.load(f)
+        
+    # select quality data    
+    indqual =np.logical_and(np.isfinite(qn),qn>1)
+    if (np.sum(indqual)>0):
+        pr = pr[indqual]
+        qn = qn[indqual]
+        tt_rr = tt_rr[indqual]
+    else:
+        sys.exit("No quality data")
+        
+    # select not nan data
+    indfin = np.isfinite(pr)
+    if (np.sum(indfin)>0):
+        pr = pr[indfin]
+        qn = qn[indfin]
+        tt_rr = tt_rr[indfin]
+    else:
+        sys.exit("Only Nan")
+        
+    # T
+    with open("thourly_" + idloc + ".pickle",'rb') as f:
+        tlon,tlat,tidloc,talt,tts,tte,qn,temp,td,tt_t = pickle.load(f)
+                
+        
+    # select quality data
+    indqual =np.logical_and(np.isfinite(qn),qn>1)
+    if (np.sum(indqual)>0):
+        temp = temp[indqual]
+        qn = qn[indqual]
+        td = td[indqual]
+        tt_t = tt_t[indqual]
+    else:
+        sys.exit("No quality data")
+        
+    # select not nan data
+    indfin = np.logical_and(np.isfinite(temp),np.isfinite(td))
+    if (np.sum(indfin)>0):
+        temp = temp[indfin]
+        qn = qn[indfin]
+        td = td[indfin]
+        tt_t = tt_t[indfin]
+    else:
+        sys.exit("Only nan data")
+        
+        
+    # Select wet hours > threshpr
+        
+    indwet = (pr>threshpr)
+    if (np.sum(indwet)>0):
+        tt_rr_dry = tt_rr[np.logical_not(indwet)]
+        tt_rr = tt_rr[indwet]
+        pr = pr[indwet]
+    else:
+        sys.exit("No wet hours")
+        
+        
+    # Common times with Lightning 
+    ts = (datetime(2005,1,1) - datetime(1900, 1, 1)).total_seconds()/60
+    te = (datetime(2020,12,31,23,30) - datetime(1900, 1, 1)).total_seconds()/60
+
+    indlightera = np.logical_and(tt_rr >= ts + 10, tt_rr <= te + 30)
+    indlighterat = np.logical_and(tt_t >= ts + 10, tt_t <= te + 30)
+    indlightera_dry = np.logical_and(tt_rr_dry >= ts + 10, tt_rr_dry <= te + 30)
+        
+    if (np.sum(indlightera)>0):
+        tt_rr = tt_rr[indlightera]
+        pr = pr[indlightera]
+        tt_rr_dry = tt_rr_dry[indlightera_dry]
+    else:
+        sys.exit("No common time with lightning")
+   
+    # Find temperature before event
+        
+    nt = tt_rr.shape[0]
+    if (nt>0):
+        newtt_t = np.zeros((nt))
+        iswettemp = np.zeros((nt))
+        newtemp = np.zeros((nt))
+        newtd = np.zeros((nt))
+        for it in range(0,nt):
+            tt_rrloc = tt_rr[it]
+            ind_dry = np.logical_and(tt_rrloc - tt_rr_dry>=5, tt_rrloc - tt_rr_dry <= 180)  # search dry 10 minutes up to 3 hours before event       
+            if (np.sum(ind_dry)>0):
+                temploc = []
+                tdloc = []
+                for ttdry in tt_rr_dry[ind_dry]:
+                    if np.any(np.abs(tt_t-ttdry)<10):
+                        indt = np.abs(tt_t-ttdry)<10
+                        temploc.append(np.amax(temp[indt])) 
+                        tdloc.append(np.amax(td[indt])) 
+                                
+                if (len(temploc)>0):
+                    newtemp[it] = np.amax(temploc)
+                    newtd[it] = np.amax(tdloc)
+                else:
+                    newtemp[it] = np.nan
+                    newtd[it] = np.nan
+
+            else:
+                iswettemp[it] = 1
+                ind_t = np.logical_and(tt_rrloc - tt_t>=5, tt_rrloc - tt_t <= 180)
+                if (np.sum(ind_t)>0):
+                    newtemp[it] = np.amax(temp[ind_t])
+                    newtd[it] = np.amax(td[ind_t])
+                else:
+                    newtemp[it] = np.nan
+                    newtd[it] = np.nan
+            
+    temp = newtemp
+    td = newtd
+
+    # remove nan
+    indfin = np.isfinite(temp)
+    if (np.sum(indfin)>0):
+        temp = temp[indfin]
+        td = td[indfin]
+        pr = pr[indfin]
+        tt = tt_rr[indfin]
+        iswettemp = iswettemp[indfin]
+    else:
+        sys.exit("Only nan data")
+
+        
+    # Correct temperature according to a dry adiabitic lapse rate
+    nper = len(tts)
+    ntt = tt.shape[0]
+    for it in range(0,ntt):
+        dateloc = datetime(1900,1,1) + timedelta(minutes=tt[it])
+        datefloat = dateloc.year * 10000 + dateloc.month*100 + dateloc.day + (dateloc.hour)/24. + (dateloc.minute)/(60.*24) + (15./(60.*24))
+        for irrts in range(0,nper):
+            if (datefloat>=int(tts[irrts]) and datefloat<int(tte[irrts])+1):
+                temp[it] = temp[it] + (g/Cp)*talt[irrts]
+                td[it] = td[it] + g*talt[irrts]/(alpha*Ra*(temp[it]+273.15))
+        
+        
+        
+    # altitude, time
+
+    indtype = np.zeros((ntypes),dtype='object')
+    for itype in range(0,ntypes):
+        indtype[itype] = []   
+
+    indwet = np.zeros((nwet),dtype='object')
+    for iwet in range(0,nwet):
+        indwet[iwet] = []             
+
+    indrad = np.zeros((nrad),dtype='object')
+    for irad in range(0,nrad):
+        indrad[irad] = []  
+
+    tini = ((datetime(2007,1,1) - datetime(1900,1,1)).total_seconds()/60.)
+    tradl = np.arange(tini,tini+60*len(prradl),60)
+
+    tini = ((datetime(2005,1,1) - datetime(1900,1,1)).total_seconds()/60.)
+    tlightl = np.arange(tini,tini+60*len(lightl),60)
+
+    prtypel[np.isnan(prtypel)] = 3
+
+    indmin = []
+    indminlight = []
+    for it in range(0,tt.shape[0]):
+        dateloc = datetime(1900,1,1) + timedelta(minutes=tt[it])      
+        indminl = np.argmin(np.abs(tt[it] - 30 - (np.array(tradl) + 30)))
+        indmin.append(indminl)
+        mint = np.abs(tt[it] - 30 - (tradl[indminl] + 30))
+        if ((mint < 6 and not(prtypel[indminl]==0))):
+            indtype[int(prtypel[indminl])].append(it)
+        else:
+            indtype[3].append(it)
+
+        if (iswettemp[it]==1):
+            indwet[1].append(it)
+        else:
+            indwet[0].append(it)
+                
+        indminll = np.argmin(np.abs(tt[it] - 30 - (np.array(tlightl) + 30)))
+        indminlight.append(indminll)
+        if (lightl[indminll,-1] == 0):
+            indrad[0].append(it)
+        else:
+            for irad in range(0,nrad-1):
+                if (lightl[indminll,irad] > 0):
+                    indrad[irad+1].append(it)
+
+    lightl = np.array(lightl[indminlight,:])
+    prtypel = np.array(prtypel)[indmin]
+    prradl = np.array(prradl)[indmin]
+    prradml = np.array(prradml)[indmin]
+
+
+    for iwet in range(0,nwet):
+        for itype in range(0,ntypes):
+            for irad in range(0,nrad):
+                indloc = np.asarray(list(set(list(set(indtype[itype]).intersection(indwet[iwet]))).intersection(indrad[irad]))).astype(int)
+                pr_all[itype,irad,iwet] = pr_all[itype,irad,iwet] + list(pr[indloc])
+                prrad_all[itype,irad,iwet] = prrad_all[itype,irad,iwet] + list(prradl[indloc])
+                prradm_all[itype,irad,iwet] = prradm_all[itype,irad,iwet] + list(prradml[indloc])
+                td_all[itype,irad,iwet] = td_all[itype,irad,iwet] + list(td[indloc])
+                temp_all[itype,irad,iwet] = temp_all[itype,irad,iwet] + list(temp[indloc])
+                tt_all[itype,irad,iwet] = tt_all[itype,irad,iwet] + list(tt[indloc])
+                if (irad>=1):
+                    light_all[itype,irad-1,iwet] = light_all[itype,irad-1,iwet] + list(lightl[indloc,irad-1])
+
+with open("tvsp_lightRadar_hourly_" + iststr + ".pickle",'wb') as f:
+    pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all],f)
+        
+       
+# Concatenate stations
+if 0:
+
+    # Here we only want to open one file to get the dimensions of the arrays. iststr = 6 appears to be the first station with data.
+    with open("tvsp_lightRadar_hourly_6.pickle",'rb') as f:
+        pr_alll,_,_,_,_,_,_ = pickle.load(f)
+    
+    ntypes = pr_alll.shape[0]
+    nrad = pr_alll.shape[1]
+    nwet = pr_alll.shape[2]
+    
+    pr_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prrad_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prradm_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    td_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    temp_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    tt_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    light_all = np.zeros((ntypes,nrad-1,nwet),dtype='object')
+
+    for itype in range(0,ntypes):
+        for irad in range(0,nrad):
+            for iwet in range(0,nwet):
+                pr_all[itype,irad,iwet] = []
+                prrad_all[itype,irad,iwet] = []
+                prradm_all[itype,irad,iwet] = []
+                td_all[itype,irad,iwet] = []
+                temp_all[itype,irad,iwet] = []
+                tt_all[itype,irad,iwet] = []
+                if (irad >= 1):
+                    light_all[itype,irad-1,iwet] = []
+
+    nst = 699 # number of stations (hourly)
+    nevents = np.zeros((nst,ntypes,nrad,nwet))
+    
+    nnn = 0
+    for ist in range(0,nst):
+        iststr = str(ist)
+        try:
+            with open("tvsp_lightRadarv7_hourly_" + iststr + ".pickle",'rb') as f:
+                pr_alll,prrad_alll,prradm_alll,td_alll,temp_alll,tt_alll,light_alll = pickle.load(f)        
+                
+            for itype in range(0,ntypes):
+                for iwet in range(0,nwet):
+                    for irad in range(0,nrad):
+                        ind=np.array(temp_alll[itype,irad,iwet])>5
+                        pr_all[itype,irad,iwet] = pr_all[itype,irad,iwet] + list(np.array(pr_alll[itype,irad,iwet])[ind])
+                        prrad_all[itype,irad,iwet] = prrad_all[itype,irad,iwet] + list(np.array(prrad_alll[itype,irad,iwet])[ind])
+                        td_all[itype,irad,iwet] = td_all[itype,irad,iwet] + list(np.array(td_alll[itype,irad,iwet])[ind])
+                        temp_all[itype,irad,iwet] = temp_all[itype,irad,iwet] + list(np.array(temp_alll[itype,irad,iwet])[ind])
+                        tt_all[itype,irad,iwet] = tt_all[itype,irad,iwet] + list(np.array(tt_alll[itype,irad,iwet])[ind])
+                        prradm_all[itype,irad,iwet] = prradm_all[itype,irad,iwet] + list(np.array(prradm_alll[itype,irad,iwet])[ind])
+                        nevents[ist,itype,irad,iwet] = len(tt_alll[itype,irad,iwet])
+                        
+                        if (irad >= 1):
+                            light_all[itype,irad-1,iwet] = light_all[itype,irad-1,iwet] + list(np.array(light_alll[itype,irad-1,iwet])[ind])  
+        except:
+            pass
+            print(ist)
+    with open("tvsp_lightRadar_hourly.pickle",'wb') as f:
+        pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents],f)
+
+# Compute the main statistics
+if 0:
+    with open("tvsp_lightRadar_hourly.pickle",'rb') as f:
+        pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents = pickle.load(f)   
+
+    
+    ntypes = pr_all.shape[0]  
+    nrad = pr_all.shape[1]
+    nwet = pr_all.shape[2]
+    
+    nbins = 10
+    perc = np.array([50,75,90,95,99,99.5,99.9])
+    nperc = len(perc)
+    
+
+    prb_td = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prb_temp = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prradb_td = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prradb_temp = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prradmb_td = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prradmb_temp = np.zeros((ntypes,nrad,nwet),dtype='object')
+    lightb_td = np.zeros((ntypes,nrad-1,nwet),dtype='object')
+    lightb_temp = np.zeros((ntypes,nrad-1,nwet),dtype='object')
+    tdb = np.zeros((ntypes,nrad,nwet),dtype='object')
+    tdb_ext = np.zeros((ntypes,nrad,nwet),dtype='object')
+    tempb = np.zeros((ntypes,nrad,nwet),dtype='object')
+    tempb_ext = np.zeros((ntypes,nrad,nwet),dtype='object')
+    ttb_td = np.zeros((ntypes,nrad,nwet),dtype='object')
+    ttb_temp = np.zeros((ntypes,nrad,nwet),dtype='object')
+    istb_td = np.zeros((ntypes,nrad,nwet),dtype='object')
+    istb_temp = np.zeros((ntypes,nrad,nwet),dtype='object')
+    
+    prbtype_td = np.zeros((ntypes,nwet),dtype='object')
+    prbtype_temp = np.zeros((ntypes,nwet),dtype='object')
+    prradbtype_td = np.zeros((ntypes,nwet),dtype='object')
+    prradbtype_temp = np.zeros((ntypes,nwet),dtype='object')
+    prradmbtype_td = np.zeros((ntypes,nwet),dtype='object')
+    prradmbtype_temp = np.zeros((ntypes,nwet),dtype='object')
+    lightbtype_td = np.zeros((ntypes,nwet),dtype='object')
+    lightbtype_temp = np.zeros((ntypes,nwet),dtype='object')
+    tdbtype = np.zeros((ntypes,nwet),dtype='object')
+    tdbtype_ext = np.zeros((ntypes,nwet),dtype='object')
+    tempbtype = np.zeros((ntypes,nwet),dtype='object')
+    ttbtype_td = np.zeros((ntypes,nwet),dtype='object')
+    ttbtype_temp = np.zeros((ntypes,nwet),dtype='object')
+    istbtype_td = np.zeros((ntypes,nwet),dtype='object')
+    istbtype_temp = np.zeros((ntypes,nwet),dtype='object')
+    
+    nsamples = np.zeros((ntypes,nrad,nwet))
+
+    prbpdf_td = np.zeros((ntypes,nrad,nwet),dtype='object')
+    bpdf_td = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prbcdf_td = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prbpdf_temp = np.zeros((ntypes,nrad,nwet),dtype='object')
+    bpdf_temp = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prbcdf_temp = np.zeros((ntypes,nrad,nwet),dtype='object')
+
+    prallb_td = np.zeros((nrad,nwet),dtype='object')
+    prallb_temp = np.zeros((nrad,nwet),dtype='object')
+    prradallb_td = np.zeros((nrad,nwet),dtype='object')
+    prradallb_temp = np.zeros((nrad,nwet),dtype='object')
+    prradmallb_td = np.zeros((nrad,nwet),dtype='object')
+    prradmallb_temp = np.zeros((nrad,nwet),dtype='object')
+    lightallb_td = np.zeros((nrad-1,nwet),dtype='object')
+    lightallb_temp = np.zeros((nrad-1,nwet),dtype='object')   
+    ttallb_td = np.zeros((nrad,nwet),dtype='object')
+    ttallb_temp = np.zeros((nrad,nwet),dtype='object') 
+    istallb_td = np.zeros((nrad,nwet),dtype='object')
+    istallb_temp = np.zeros((nrad,nwet),dtype='object')  
+    tdallb = np.zeros((nrad,nwet),dtype='object')
+    tdallb_ext = np.zeros((nrad,nwet),dtype='object')
+    tempallb = np.zeros((nrad,nwet),dtype='object') 
+    nsamplesall = np.zeros((nrad,nwet))
+    prallbpdf_td = np.zeros((nrad,nwet),dtype='object')
+    prallbcdf_td = np.zeros((nrad,nwet),dtype='object')
+    ballpdf_td = np.zeros((nrad,nwet),dtype='object')
+
+
+    prbaaa_td = np.zeros((nwet),dtype='object')
+    prbaaa_temp = np.zeros((nwet),dtype='object')
+    prradbaaa_td = np.zeros((nwet),dtype='object')
+    prradbaaa_temp = np.zeros((nwet),dtype='object')
+    prradmbaaa_td = np.zeros((nwet),dtype='object')
+    prradmbaaa_temp = np.zeros((nwet),dtype='object')
+    lightbaaa_td = np.zeros((nwet),dtype='object')
+    lightbaaa_temp = np.zeros((nwet),dtype='object')
+    tdbaaa = np.zeros((nwet),dtype='object')
+    tdbaaa_ext = np.zeros((nwet),dtype='object')
+    tempbaaa = np.zeros((nwet),dtype='object')
+    ttbaaa_td = np.zeros((nwet),dtype='object')
+    ttbaaa_temp = np.zeros((nwet),dtype='object')
+    istbaaa_td = np.zeros((nwet),dtype='object')
+    istbaaa_temp = np.zeros((nwet),dtype='object')
+
+
+    nst = nevents.shape[0]
+    npdf = 80
+    binpdf = 60.*np.concatenate((np.array([0]),np.logspace(-2, np.log(500/60)/np.log(10),npdf)))
+
+    for iwet in range(0,nwet):
+        for irad in range(0,nrad):
+            print(irad)
+            prlll = np.concatenate((pr_all[0,irad,iwet],pr_all[1,irad,iwet],pr_all[2,irad,iwet],pr_all[3,irad,iwet]))
+            prradlll = np.concatenate((prrad_all[0,irad,iwet],prrad_all[1,irad,iwet],prrad_all[2,irad,iwet],prrad_all[3,irad,iwet]))
+            prradmlll = np.concatenate((prradm_all[0,irad,iwet],prradm_all[1,irad,iwet],prradm_all[2,irad,iwet],prradm_all[3,irad,iwet]))
+            neventslll = np.concatenate((nevents[:,0,irad,iwet],nevents[:,1,irad,iwet],nevents[:,2,irad,iwet],nevents[:,3,irad,iwet]))
+            if (irad >= 1):
+                lightlll = np.concatenate((light_all[0,irad-1,iwet],light_all[1,irad-1,iwet],light_all[2,irad-1,iwet],light_all[3,irad-1,iwet]))  
+            else:
+                lightlll = 0                
+            tdlll = np.concatenate((td_all[0,irad,iwet],td_all[1,irad,iwet],td_all[2,irad,iwet],td_all[3,irad,iwet]))
+            templll = np.concatenate((temp_all[0,irad,iwet],temp_all[1,irad,iwet],temp_all[2,irad,iwet],temp_all[3,irad,iwet]))
+            ttlll = np.concatenate((tt_all[0,irad,iwet],tt_all[1,irad,iwet],tt_all[2,irad,iwet],tt_all[3,irad,iwet]))
+            
+            
+            for itype in range(0,ntypes):            
+                
+                
+                prloc = np.array(pr_all[itype,irad,iwet])
+                prradloc = np.array(prrad_all[itype,irad,iwet])
+                prradmloc = np.array(prradm_all[itype,irad,iwet])
+                tdloc = np.array(td_all[itype,irad,iwet])
+                temploc = np.array(temp_all[itype,irad,iwet])
+                ttloc = np.array(tt_all[itype,irad,iwet])
+                neventsloc = nevents[:,itype,irad,iwet]
+                
+                indfinite = np.logical_and(np.isfinite(prloc),np.isfinite(prradloc))
+                indfinite = np.logical_and(indfinite,np.isfinite(prradmloc))
+                indfinite = np.logical_and(indfinite,np.isfinite(tdloc))
+                indfinite = np.logical_and(indfinite,np.isfinite(temploc))
+                indfinite = np.logical_and(indfinite,np.isfinite(ttloc))
+
+                prloc =  prloc[indfinite]
+                prradloc =  prradloc[indfinite]
+                prradmloc =  prradmloc[indfinite]
+                tdloc =  tdloc[indfinite]
+                temploc =  temploc[indfinite]
+                ttloc =  ttloc[indfinite]
+
+                if (irad>=1):
+                    lightloc = np.array(light_all[itype,irad-1,iwet])[indfinite]                
+                else:
+                    lightloc=0
+    
+                nt = len(prloc)
+                            
+                if nt>0:
+                    # td
+                    nsamplesloc,tdbl,tdbextl,prbl,lightbl,ttbl,istbl,prbpdfloc,prbcdfloc,bpdfloc = calcperc(tdloc,prloc,lightloc,ttloc,neventsloc,nbins,irad,perc,binpdf)
+                    _,_,_,prradbl,_,_,_,_,_,_ = calcperc(tdloc,prradloc,lightloc,ttloc,neventsloc,nbins,irad,perc,binpdf)
+                    _,_,_,prradmbl,_,_,_,_,_,_ = calcperc(tdloc,prradmloc,lightloc,ttloc,neventsloc,nbins,irad,perc,binpdf)
+
+                    prb_td[itype,irad,iwet] = prbl
+                    prradb_td[itype,irad,iwet] = prradbl
+                    prradmb_td[itype,irad,iwet] = prradmbl
+                    tdb[itype,irad,iwet] = tdbl
+                    tdb_ext[itype,irad,iwet] = tdbextl
+                    ttb_td[itype,irad,iwet] = ttbl
+                    istb_td[itype,irad,iwet] = istbl
+                    prbpdf_td[itype,irad,iwet] = prbpdfloc
+                    prbcdf_td[itype,irad,iwet] = prbcdfloc
+                    bpdf_td[itype,irad,iwet] = bpdfloc
+                    nsamples[itype,irad,iwet] = nsamplesloc
+                    if (irad>=1):
+                        lightb_td[itype,irad-1,iwet] = lightbl
+                    
+                    # temp
+                    _,tempbl,tempbextl,prbl,lightbl,ttbl,istbl,prbpdfloc,prbcdfloc,bpdfloc = calcperc(temploc,prloc,lightloc,ttloc,neventsloc,nbins,irad,perc,binpdf)
+                    _,_,_,prradbl,_,_,_,_,_,_ = calcperc(temploc,prradloc,lightloc,ttloc,neventsloc,nbins,irad,perc,binpdf)
+                    _,_,_,prradmbl,_,_,_,_,_,_ = calcperc(temploc,prradmloc,lightloc,ttloc,neventsloc,nbins,irad,perc,binpdf)
+
+                    prb_temp[itype,irad,iwet] = prbl
+                    prradb_temp[itype,irad,iwet] = prradbl
+                    prradmb_temp[itype,irad,iwet] = prradmbl
+                    tempb[itype,irad,iwet] = tempbl
+                    tempb_ext[itype,irad,iwet] = tempbextl
+                    ttb_temp[itype,irad,iwet] = ttbl
+                    istb_temp[itype,irad,iwet] = istbl
+                    prbpdf_temp[itype,irad,iwet] = prbpdfloc
+                    prbcdf_temp[itype,irad,iwet] = prbcdfloc
+                    bpdf_temp[itype,irad,iwet] = bpdfloc
+                    if (irad>=1):
+                        lightb_temp[itype,irad-1,iwet] = lightbl
+                    
+       
+
+            nt = len(prlll)
+            if nt>0:
+                
+                nsamplesloc,tdbl,tdbextl,prbl,lightbl,ttbl,istbl,prbpdfloc,prbcdfloc,bpdfloc = calcperc(tdlll,prlll,lightlll,ttlll,neventslll,nbins,irad,perc,binpdf)
+                _,_,_,prradbl,_,_,_,_,_,_ = calcperc(tdlll,prradlll,lightlll,ttlll,neventslll,nbins,irad,perc,binpdf)
+                _,_,_,prradmbl,_,_,_,_,_,_ = calcperc(tdlll,prradmlll,lightlll,ttlll,neventslll,nbins,irad,perc,binpdf)
+            
+                prallb_td[irad,iwet] = prbl
+                prradallb_td[irad,iwet] = prradbl
+                prradmallb_td[irad,iwet] = prradmbl
+                tdallb[irad,iwet] = tdbl
+                tdallb_ext[irad,iwet] = tdbextl
+                ttallb_td[irad,iwet] = ttbl
+                if (irad>=1):
+                    lightallb_td[irad-1,iwet] = lightbl 
+                prallbpdf_td[irad,iwet] = prbpdfloc
+                prallbcdf_td[irad,iwet] = prbcdfloc
+                ballpdf_td[irad,iwet] = bpdfloc
+                
+                nsamplesloc,tempbl,tempbextl,prbl,lightbl,ttbl,istbl,prbpdfloc,prbcdfloc,bpdfloc = calcperc(templll,prlll,lightlll,ttlll,neventslll,nbins,irad,perc,binpdf)
+                _,_,_,prradbl,_,_,_,_,_,_ = calcperc(templll,prradlll,lightlll,ttlll,neventslll,nbins,irad,perc,binpdf)
+                _,_,_,prradmbl,_,_,_,_,_,_ = calcperc(templll,prradmlll,lightlll,ttlll,neventslll,nbins,irad,perc,binpdf)
+            
+                prallb_temp[irad,iwet] = prbl
+                prradallb_temp[irad,iwet] = prradbl
+                prradmallb_temp[irad,iwet] = prradmbl
+                tempallb[irad,iwet] = tempbl
+                ttallb_temp[irad,iwet] = ttbl
+                if (irad>=1):
+                    lightallb_temp[irad-1,iwet] = lightbl 
+                
+        ## type, rad independent
+        for itype in range(0,ntypes):
+            prlll = np.concatenate((pr_all[itype,0,iwet],pr_all[itype,-1,iwet]))
+            prradlll = np.concatenate((prrad_all[itype,0,iwet],prrad_all[itype,-1,iwet]))
+            prradmlll = np.concatenate((prradm_all[itype,0,iwet],prradm_all[itype,-1,iwet]))
+            neventslll = np.concatenate((nevents[:,itype,0,iwet],nevents[:,1,-1,iwet]))
+            lightlll = np.concatenate((np.zeros((len(pr_all[itype,0,iwet]))),light_all[itype,-1,iwet]))  
+    
+            tdlll = np.concatenate((td_all[itype,0,iwet],td_all[itype,-1,iwet]))
+            templll = np.concatenate((temp_all[itype,0,iwet],temp_all[itype,-1,iwet]))
+            ttlll = np.concatenate((tt_all[itype,0,iwet],tt_all[itype,-1,iwet]))
+                
+    
+            nsamplesloc,tdbl,tdbextl,prbl,lightbl,ttbl,istbl,prbpdfloc,prbcdfloc,bpdfloc = calcperc(tdlll,prlll,lightlll,ttlll,neventslll,nbins,1,perc,binpdf) #irad = 1 in order to calculate lightning
+            _,_,_,prradbl,_,_,_,_,_,_ = calcperc(tdlll,prradlll,lightlll,ttlll,neventslll,nbins,1,perc,binpdf)
+            _,_,_,prradmbl,_,_,_,_,_,_ = calcperc(tdlll,prradmlll,lightlll,ttlll,neventslll,nbins,1,perc,binpdf)
+                
+            
+            prbtype_td[itype,iwet] = prbl
+            prradbtype_td[itype,iwet] = prradbl
+            prradmbtype_td[itype,iwet] = prradmbl
+            tdbtype[itype,iwet] = tdbl
+            tdbtype_ext[itype,iwet] = tdbextl
+            ttbtype_td[itype,iwet] = ttbl
+            istbtype_td[itype,iwet] = istbl
+            lightbtype_td[itype,iwet] = lightbl
+            
+            nsamplesloc,tempbl,tempbextl,prbl,lightbl,ttbl,istbl,prbpdfloc,prbcdfloc,bpdfloc = calcperc(templll,prlll,lightlll,ttlll,neventslll,nbins,1,perc,binpdf) #irad = 1 in order to calculate lightning
+            _,_,_,prradbl,_,_,_,_,_,_ = calcperc(templll,prradlll,lightlll,ttlll,neventslll,nbins,1,perc,binpdf)
+            _,_,_,prradmbl,_,_,_,_,_,_ = calcperc(templll,prradmlll,lightlll,ttlll,neventslll,nbins,1,perc,binpdf)
+                
+    
+            prbtype_temp[itype,iwet] = prbl
+            prradbtype_temp[itype,iwet] = prradbl
+            prradmbtype_temp[itype,iwet] = prradmbl
+            tempbtype[itype,iwet] = tempbl
+            ttbtype_temp[itype,iwet] = ttbl
+            istbtype_temp[itype,iwet] = istbl
+            lightbtype_temp[itype,iwet] = lightbl
+    
+        ## type and rad independent
+        prlll = np.concatenate((pr_all[0,0,iwet],pr_all[0,-1,iwet],pr_all[1,0,iwet],pr_all[1,-1,iwet],pr_all[2,0,iwet],pr_all[2,-1,iwet],pr_all[3,0,iwet],pr_all[3,-1,iwet]))
+        prradlll = np.concatenate((prrad_all[0,0,iwet],prrad_all[0,-1,iwet],prrad_all[1,0,iwet],prrad_all[1,-1,iwet],prrad_all[2,0,iwet],prrad_all[2,-1,iwet],prrad_all[3,0,iwet],prrad_all[3,-1,iwet]))
+        prradmlll = np.concatenate((prradm_all[0,0,iwet],prradm_all[0,-1,iwet],prradm_all[1,0,iwet],prradm_all[1,-1,iwet],prradm_all[2,0,iwet],prradm_all[2,-1,iwet],prradm_all[3,0,iwet],prradm_all[3,-1,iwet]))
+        neventslll = np.concatenate((nevents[:,0,0,iwet],nevents[:,0,-1,iwet],nevents[:,1,0,iwet],nevents[:,1,-1,iwet],nevents[:,2,0,iwet],nevents[:,2,-1,iwet],nevents[:,3,0,iwet],nevents[:,3,-1,iwet]))
+        lightlll = np.concatenate((np.zeros((len(pr_all[0,0,iwet]))),light_all[0,-1,iwet],np.zeros((len(pr_all[1,0,iwet]))),light_all[1,-1,iwet],np.zeros((len(pr_all[2,0,iwet]))),light_all[2,-1,iwet],np.zeros((len(pr_all[3,0,iwet]))),light_all[3,-1,iwet])) 
+    
+        tdlll = np.concatenate((td_all[0,0,iwet],td_all[0,-1,iwet],td_all[1,0,iwet],td_all[1,-1,iwet],td_all[2,0,iwet],td_all[2,-1,iwet],td_all[3,0,iwet],td_all[3,-1,iwet])) 
+        templll = np.concatenate((temp_all[0,0,iwet],temp_all[0,-1,iwet],temp_all[1,0,iwet],temp_all[1,-1,iwet],temp_all[2,0,iwet],temp_all[2,-1,iwet],temp_all[3,0,iwet],temp_all[3,-1,iwet])) 
+        ttlll = np.concatenate((tt_all[0,0,iwet],tt_all[0,-1,iwet],tt_all[1,0,iwet],tt_all[1,-1,iwet],tt_all[2,0,iwet],tt_all[2,-1,iwet],tt_all[3,0,iwet],tt_all[3,-1,iwet])) 
+    
+        nsamplesloc,tdbl,tdbextl,prbl,lightbl,ttbl,istbl,prbpdfloc,prbcdfloc,bpdfloc = calcperc(tdlll,prlll,lightlll,ttlll,neventslll,nbins,1,perc,binpdf) #irad = 1 in order to calculate lightning
+        _,_,_,prradbl,_,_,_,_,_,_ = calcperc(tdlll,prradlll,lightlll,ttlll,neventslll,nbins,1,perc,binpdf)
+        _,_,_,prradmbl,_,_,_,_,_,_ = calcperc(tdlll,prradmlll,lightlll,ttlll,neventslll,nbins,1,perc,binpdf)
+        
+        prbaaa_td[iwet] = prbl
+        prradbaaa_td[iwet] = prradbl
+        prradmbaaa_td[iwet] = prradmbl
+        tdbaaa[iwet] = tdbl
+        tdbaaa_ext[iwet] = tdbextl
+        ttbaaa_td[iwet] = ttbl
+        istbaaa_td[iwet] = istbl
+        lightbaaa_td[iwet] = lightbl
+            
+        nsamplesloc,tempbl,tempbextl,prbl,lightbl,ttbl,istbl,prbpdfloc,prbcdfloc,bpdfloc = calcperc(templll,prlll,lightlll,ttlll,neventslll,nbins,1,perc,binpdf) #irad = 1 in order to calculate lightning
+        _,_,_,prradbl,_,_,_,_,_,_ = calcperc(templll,prradlll,lightlll,ttlll,neventslll,nbins,1,perc,binpdf)
+        _,_,_,prradmbl,_,_,_,_,_,_ = calcperc(templll,prradmlll,lightlll,ttlll,neventslll,nbins,1,perc,binpdf)
+    
+        prbaaa_temp[iwet] = prbl
+        prradbaaa_temp[iwet] = prradbl
+        prradmbaaa_temp[iwet] = prradmbl
+        tempbaaa[iwet] = tempbl
+        ttbaaa_temp[iwet] = ttbl
+        istbaaa_temp[iwet] = istbl
+        lightbaaa_temp[iwet] = lightbl
+
+
+    # Create histograms of occurrence
+    dbhist = 0.5
+    binhist = np.arange(-5,22,dbhist)
+    nbinhist = binhist.shape[0]-1
+    hist_all = np.zeros((ntypes,nrad,nbinhist))
+    hist_rad = np.zeros((nrad,nbinhist))
+    hist_type = np.zeros((ntypes,nbinhist))
+    hist_aaa = np.zeros((nbinhist))
+    
+    iwet = 0
+    nev_all = np.zeros((ntypes,nrad))
+    for itype in range(0,ntypes):
+        for irad in range(0,nrad):
+            tdloc = np.array(td_all[itype,irad,iwet])
+            nev_all[itype,irad] = nev_all[itype,irad] + tdloc.shape[0]     
+            yy, _ = np.histogram(tdloc,bins=binhist)
+            hist_all[itype,irad,:] = yy / dbhist
+            
+        tdloc = np.concatenate((td_all[itype,0,iwet],td_all[itype,-1,iwet]))
+        yy, _ = np.histogram(tdloc,bins=binhist)
+        hist_type[itype,:] = yy / dbhist
+    
+    
+    for irad in range(0,nrad):
+        tdloc = np.concatenate((td_all[0,irad,iwet],td_all[1,irad,iwet],td_all[2,irad,iwet],td_all[3,1,iwet]))
+        yy, _ = np.histogram(tdloc,bins=binhist)
+        hist_rad[irad,:] = (yy / dbhist)/len(tdloc)
+    
+    tdloc = np.concatenate((td_all[0,0,iwet],td_all[0,-1,iwet],td_all[1,0,iwet],td_all[1,-1,iwet],td_all[2,0,iwet],td_all[2,-1,iwet],td_all[3,0,iwet],td_all[3,-1,iwet])) 
+    yy, _ = np.histogram(tdloc,bins=binhist)
+    hist_aaa = yy / dbhist
+    
+    # normalization
+    for itype in range(0,ntypes):
+        for irad in range(0,nrad):
+            hist_all[itype,irad,:] = hist_all[itype,irad,:]/(nev_all[itype,0] + nev_all[itype,-1])
+        hist_type[itype,:] = hist_type[itype,:] /  (nev_all[itype,0] + nev_all[itype,-1])
+    
+    hist_aaa = hist_aaa /  (len(tdloc))
+    
+    # Create histograms of occurrence temperatures
+    dbhist = 0.5
+    binhist_temp = np.arange(-0,35,dbhist)
+    nbinhist = binhist_temp.shape[0]-1
+    hist_all_temp = np.zeros((ntypes,nrad,nbinhist))
+    hist_rad_temp = np.zeros((nrad,nbinhist))
+    hist_type_temp = np.zeros((ntypes,nbinhist))
+    hist_aaa_temp = np.zeros((nbinhist))
+    
+    iwet = 0
+    nev_all_temp = np.zeros((ntypes,nrad))
+    for itype in range(0,ntypes):
+        for irad in range(0,nrad):
+            temploc = np.array(temp_all[itype,irad,iwet])
+            nev_all_temp[itype,irad] = nev_all_temp[itype,irad] + temploc.shape[0]     
+            yy, _ = np.histogram(temploc,bins=binhist_temp)
+            hist_all_temp[itype,irad,:] = yy / dbhist
+            
+        temploc = np.concatenate((temp_all[itype,0,iwet],temp_all[itype,-1,iwet]))
+        yy, _ = np.histogram(temploc,bins=binhist_temp)
+        hist_type_temp[itype,:] = yy / dbhist
+    
+    
+    for irad in range(0,nrad):
+        temploc = np.concatenate((temp_all[0,irad,iwet],temp_all[1,irad,iwet],temp_all[2,irad,iwet],temp_all[3,1,iwet]))
+        yy, _ = np.histogram(temploc,bins=binhist_temp)
+        hist_rad_temp[irad,:] = (yy / dbhist)/len(temploc)
+    
+    temploc = np.concatenate((temp_all[0,0,iwet],temp_all[0,-1,iwet],temp_all[1,0,iwet],temp_all[1,-1,iwet],temp_all[2,0,iwet],temp_all[2,-1,iwet],temp_all[3,0,iwet],temp_all[3,-1,iwet])) 
+    yy, _ = np.histogram(temploc,bins=binhist_temp)
+    hist_aaa_temp = yy / dbhist
+    
+    # normalization
+    for itype in range(0,ntypes):
+        for irad in range(0,nrad):
+            hist_all_temp[itype,irad,:] = hist_all_temp[itype,irad,:]/(nev_all_temp[itype,0] + nev_all_temp[itype,-1])
+        hist_type_temp[itype,:] = hist_type_temp[itype,:] /  (nev_all_temp[itype,0] + nev_all_temp[itype,-1])
+    
+    hist_aaa_temp = hist_aaa_temp /  (len(temploc))
+    
+    del pr_all, td_all, temp_all, light_all, tt_all
+        
+        
+        
+    with open("tvsp_lightRadar_plotdata_hourly.pickle",'wb') as f:
+        pickle.dump([prb_temp,prb_td,prradb_temp,prradb_td,prradmb_temp,prradmb_td,lightb_temp,lightb_td,tdb,tdb_ext,tempb,prallb_temp,prallb_td,prradallb_temp,prradallb_td,prradmallb_temp,prradmallb_td,lightallb_temp,lightallb_td,tdallb,tempallb,prbtype_td,prbtype_temp,prradbtype_temp,prradbtype_td,prradmbtype_temp,prradmbtype_td,lightbtype_temp,lightbtype_td,tdbtype,tempbtype,prbaaa_td,prbaaa_temp,prradmbaaa_temp,prradmbaaa_td,prradbaaa_temp,prradbaaa_td,lightbaaa_temp,lightbaaa_td,tdbaaa,tempbaaa,nbins,nsamples,nsamplesall,binhist,hist_type,hist_all,hist_rad,hist_aaa,binhist_temp,hist_type_temp,hist_all_temp,hist_rad_temp,hist_aaa_temp,prallbpdf_td,ballpdf_td,prbpdf_td,bpdf_td,binpdf,ttb_td,ttb_temp,ttallb_td,ttallb_temp,istb_td,istb_temp,nev_all,nev_all_temp],f)
