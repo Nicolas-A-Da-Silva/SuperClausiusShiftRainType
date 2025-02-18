@@ -62,6 +62,11 @@ This script is the equivalent of makeLightforStation.py but for the hourly stati
 Input files: EUCLID_FL_CG_YYYYMMDD_HHmmss_YYYYMMDD_HHmmss.dat, InforrHourlyStations.pickle
 Output files: LightHourly_YYYYMM.pickle, LightHourly_StaINDEXSTATION.pickle, LightHourly_StaINDEXSTATION_strat.pickle
 
+1.9 makeLightforStation_temporal.py  
+This script is the equivalent of makeLightforStation.py but for precipitation events. It gathers lightning data within a time T from the precipitation events, and according to Berg et al. (2013) and Molnar et al. (2015) studies.  
+Input files: Light_StaINDEXSTATION.pickle, Inforr10Stations.pickle, rr10min_IDSTATION.pickle  
+Output files: Light_StaINDEXSTATION_temporal.pickle, Light_StaINDEXSTATION_temporal_strat.pickle  
+
 # 2) Deriving statistics:
 
 2.1 maketvsp_LightRadar.py  
