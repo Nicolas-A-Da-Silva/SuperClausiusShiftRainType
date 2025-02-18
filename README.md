@@ -15,6 +15,11 @@ This script converts the monthly arrays (list of precipitation features at each 
 Input files: IdentifyRadarPFs_YYYYMM.pickle  
 Output files: TrackedPFv2_YYYYMM.pickle  
 
+0.3 DefinePFclasses.py  
+This script defines the type of Precipitation Features (PFs) type (Stratiform, isolated Convective, and MCS) using EUCLID lightning strikes.  
+Input files: TrackedPFv2_YYYYMM.pickle, EUCLID_YYYYMM.pickle, radar_5min_01deg_YYYYMM.pickle  
+Output files: TrackedPFv2_YYYYMM.pickle  
+
 # 1) Reformating data files:
 
 1.1 makeInfoStations.py  
