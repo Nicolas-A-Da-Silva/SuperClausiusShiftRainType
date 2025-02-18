@@ -37,6 +37,11 @@ This script reads the raw DWD 10-min precipitation (resp temperature) data from 
 Input files: Inforr10Stations.pickle, InfoInstru_rr10min.txt, Infot10Stations.pickle  
 Output files: rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle  
 
+1.4 reshapeHourlyGermanyStations.py  
+This script reads the raw DWD hourly precipitation (resp temperature) data from one in-situ weather station and store the data into a single pickle file. 
+Input files: InforrHourlyStations.pickle, produkt_rr_stunde_YYYYMMDD_YYYYMMDD_IDSTATION.txt, InfotdHourlyStations.pickle, produkt_td_stunde_YYYYMMDD_YYYYMMDD_IDSTATION.txt
+Output files: rrhourly_IDSTATION.pickle, thourly_IDSTATION.pickle
+
 1.4 ConcatenateRadolan.sh  
 This script concatenates the RADOLAN 5-min files into monthly files  
 Input files: hdfd_miub_drnet00_l3_rr_v00_YYYYMMDDHHmmss.nc  
