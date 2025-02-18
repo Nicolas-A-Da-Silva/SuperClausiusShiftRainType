@@ -57,6 +57,10 @@ This script gathers lightning data within a radius R of the stations, for 10 min
 Input files: EUCLID_FL_CG_YYYYMMDD_HHmmss_YYYYMMDD_HHmmss.dat, Inforr10Stations.pickle  
 Output files: Light_YYYYMM.pickle, Light_StaINDEXSTATION.pickle, Light_StaINDEXSTATION_strat.pickle  
 
+1.8 makeLightforStation_hourly.py  
+This script is the equivalent of makeLightforStation.py but for the hourly station data set. It gathers lightning data within a radius R of the hourly stations, for 1-hour and 6-hour centered time windows.  
+Input files: EUCLID_FL_CG_YYYYMMDD_HHmmss_YYYYMMDD_HHmmss.dat, InforrHourlyStations.pickle
+Output files: LightHourly_YYYYMM.pickle, LightHourly_StaINDEXSTATION.pickle, LightHourly_StaINDEXSTATION_strat.pickle
 
 # 2) Deriving statistics:
 
