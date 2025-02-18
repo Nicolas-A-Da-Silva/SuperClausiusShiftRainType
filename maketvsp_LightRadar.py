@@ -1,4 +1,8 @@
 #!/usr/bin/env python
+### This script derives the main statistics for the T vs P relationship.
+### Input files:
+### Output files:
+
 import pickle
 import numpy as np
 import os
@@ -24,64 +28,9 @@ from mpl_toolkits.axes_grid1 import host_subplot
 import mpl_toolkits.axisartist as AA
 import random
 
-
+###################################### Functions ####################################################
 def p50(data):
     return np.percentile(data,50)
-def p99(data):
-    return np.percentile(data,99)
-def p999(data):
-    return np.percentile(data,99.9)
-def set_size(width, fraction=1, subplots=(1, 1)):
-    """Set figure dimensions to avoid scaling in LaTeX.
-
-    Parameters
-    ----------
-    width: float or string
-            Document width in points, or string of predined document type
-    fraction: float, optional
-            Fraction of the width which you wish the figure to occupy
-    subplots: array-like, optional
-            The number of rows and columns of subplots.
-    Returns
-    -------
-    fig_dim: tuple
-            Dimensions of figure in inches
-    """
-    if width == 'thesis':
-        width_pt = 426.79135
-    elif width == 'beamer':
-        width_pt = 307.28987
-    else:
-        width_pt = width
-
-    # Width of figure (in pts)
-    fig_width_pt = width_pt * fraction
-    # Convert from pt to inches
-    #inches_per_pt = 1 / 72.27
-    inches_per_pt = 1 # (already in inches)
-
-
-    # Golden ratio to set aesthetic figure height
-    # https://disq.us/p/2940ij3
-    golden_ratio = (5**.5 - 1) / 2
-
-    # Figure width in inches
-    fig_width_in = fig_width_pt * inches_per_pt
-    # Figure height in inches
-    fig_height_in = fig_width_in * golden_ratio * (subplots[0] / subplots[1])
-
-    return (fig_width_in, fig_height_in)
-
-def getpercfromcdf(bcdf,cdf,perctarg):
-    perctarg = perctarg/100.
-    imin = np.argmin(np.abs(perctarg - cdf))
-    if (perctarg - cdf[imin]>0.):
-        dp = (perctarg - cdf[imin])
-        perc = (dp * bcdf[imin+1] +  ( bcdf[imin+1] -  bcdf[imin] -dp) * bcdf[imin]) / (bcdf[imin+1] -  bcdf[imin])
-    else:
-        dp = (perctarg - cdf[imin-1])
-        perc = (dp * bcdf[imin] +  ( bcdf[imin] -  bcdf[imin-1] -dp) * bcdf[imin-1]) / (bcdf[imin] -  bcdf[imin-1])
-    return perc
       
 def calcpercvar(td,pr,light,tt,nevents,nbins,irad,perc,binpdf,rrlon,rrlat,isevent=True,isneff=True,isconv=False):
     nt = len(pr)
@@ -182,8 +131,6 @@ def calcpercvar(td,pr,light,tt,nevents,nbins,irad,perc,binpdf,rrlon,rrlat,iseven
 
     return nsamplesloc,nsamplesind,nsampleseff,tdbl,tdbextl,prbl,lightbl,ttbl,istbl,prbpdfloc,prbcdfloc,bpdfloc
 
-#td,pr,light,tt,nevents,nbins,irad,perc,binpdf = tdlll,prlll,lightlll,ttlll,neventslll,nbins,irad,perc,binpdf
-#td,pr,light,tt,nevents,nbins,irad,perc,binpdf,rrlon,rrlat = tdloc,prloc,lightloc,ttloc,neventsloc,nbins,irad,perc,binpdf,rrlon,rrlat
 def calcpercfix(td,pr,light,tt,nevents,nbins,irad,perc,binpdf,rrlon,rrlat,isevent=True,isneff=True,isconv=False):
     dtdbin = 2
     tdbin = np.arange(-1,43,dtdbin)
@@ -291,103 +238,6 @@ def calcpercfix(td,pr,light,tt,nevents,nbins,irad,perc,binpdf,rrlon,rrlat,iseven
 
 
     return nsamples,nsamplesind,nsampleseff,tdbl,tdbextl,prbl,lightbl,ttbl,istbl,prbpdfloc,prbcdfloc,bpdfloc
- 
-"""
-def most_scattered_elements(arr, n):
-    arr.sort()  # Sort the array
-    max_gap = 0
-    most_scattered_elements = []
-
-    # Calculate the maximum gap between adjacent elements
-    for i in range(len(arr) - 1):
-        gap = arr[i + 1] - arr[i]
-        if gap > max_gap:
-            max_gap = gap
-
-    # Initialize a list to store the indices of selected elements
-    selected_indices = [0] * n
-    selected_indices[0] = 0  # Start with the first element
-
-    # Find the most scattered elements by selecting elements with maximum gaps between them
-    for i in range(1, n):
-        print(i)
-        max_next_gap = 0
-        next_index = 0
-        for j in range(1, len(arr)):
-            if j not in selected_indices:
-                gap = min(abs(arr[j] - arr[selected_indices[i - 1]]), abs(arr[j] - arr[selected_indices[0]]))
-                if gap > max_next_gap:
-                    max_next_gap = gap
-                    next_index = j
-        selected_indices[i] = next_index
-
-    # Get the most scattered elements based on the selected indices
-    most_scattered_elements = [arr[idx] for idx in sorted(selected_indices)]
-    
-    indsca = np.array(most_scattered_elements)
-    indscall = []
-    for ii in range(0,n):
-        indscaloc = np.where(arr == arr[indsca[ii]])[0]
-        nscaloc = len(indscaloc)
-        if (nscaloc>1):
-            ii = random.randint(0,nscaloc-1)
-            indscall.append(indscaloc[ii])
-
-    return indscall
-"""
-
-def most_scattered_elementsfast(arr, n):
-    arrloc = np.unique(arr)
-    arrloc.sort()
-    if (len(arrloc)>n):
-        dt = len(arrloc)/n
-        indsca = np.zeros((n))
-        for ii in range(0,n):
-            indloc = np.where(arr==arrloc[int(dt*ii)])[0]
-            nscaloc = len(indloc)
-            if (nscaloc>1):
-                iii = random.randint(0,nscaloc-1)
-                indsca[ii] = indloc[iii]
-            else:
-                indsca[ii] = indloc[0]
-    else:
-        arr.sort()
-        indsca = np.zeros((n))
-        dt = len(arr)/n
-        indsca = np.array([int(dt*ii) for ii in range(0,n)])
-    indsca = indsca.astype(int)
-    return indsca
-
-def most_scattered_elementsfastv2(arr,n):
-    timemin = 60
-    arrlocrange = np.arange(np.amin(arr),np.amax(arr)+1,timemin)
-    
-    _,ind,_ = np.intersect1d(arr,arrlocrange,return_indices=True)
-    return ind
-
-
-def derive_nsampleeff(ttll,nsampleloc,prll,indbin):
-    statistic = p50
-    indsca = most_scattered_elementsfastv2(ttll[indbin], int(nsampleloc))
-    prlllind = prll[indbin][indsca]
-    nind = len(prlllind)
-    if (nind > 1000):
-        prlllind = np.random.choice(prlllind,1000,replace=False)
-        nind = 1000
-    if (nind>100):
-        prlllcorr = prll[indbin]
-        nrep = 10
-        stdcorr = np.zeros((nrep))
-        Pprcorr = np.zeros((nrep))
-        stdind,Pprind = Getstd(prlllind, statistic,perccut=100)
-        for irep in range(0,nrep):
-            prlllcorrex = np.random.choice(prlllcorr,nind,replace=False)
-            stdcorr[irep],Pprcorr[irep] = Getstd(prlllcorrex, statistic,perccut=100)
-        nsampleseff = nsampleloc * ((Pprind*np.median(stdcorr)/(np.median(Pprcorr)*stdind))**2)
-    else:
-        nsampleseff = np.nan
-
-    return nsampleseff
 
 def derive_nsampleeffv2(tt,isst,rrlon,rrlat,corrdist = 100,corrtimedist = 3):
     nev = len(tt)
@@ -418,43 +268,11 @@ def derive_nsampleeffv2(tt,isst,rrlon,rrlat,corrdist = 100,corrtimedist = 3):
     nsampleseff = nev*nev/corrtot
     return nsampleseff
 
-def Getstd(prlll,statistic,perccut):
-    Pprind = statistic(prlll)
-    prlll.sort()
-    argpercsup = np.argmin(np.abs(prlll-np.percentile(prlll,min(50+perccut,100))))
-    argpercinf = np.argmin(np.abs(prlll-np.percentile(prlll,max(50-perccut,0))))
-
-    
-    
-    prllll = prlll[argpercinf:argpercsup+1]
-    argpercn = np.argmin(np.abs(prllll-Pprind))
-        
-    dperc = prllll[argpercn] - Pprind
-    if (dperc>0):
-        if (prllll[argpercn]>prllll[argpercn-1]):
-            adjperc = (dperc/(prllll[argpercn]-prllll[argpercn-1]))/(len(prllll)-1)
-        else:
-            adjperc = 0
-    else:
-        if (prllll[argpercn+1]>prllll[argpercn]):
-            adjperc = (-dperc/(prllll[argpercn+1]-prllll[argpercn]))/(len(prllll)-1)
-        else:
-            adjperc = 0
-    newperc = 100. * ((argpercn/(len(prllll)-1)) + adjperc)
-        
-    def locperc(data):
-        return np.percentile(data,newperc)
-    
-    res = bootstrap([prllll], locperc,n_resamples=1000)
-    stdboot = res.standard_error
-    
-    return stdboot,Pprind
-
-
-
 def GetSeason(tt):
     indseas = (np.mod((tt/(60*24*365.25/4.)) + 1./3.,4)).astype(int)
     return indseas    
+
+###################################### END Functions ####################################################
 
 
 alpha = 0.065
@@ -462,17 +280,16 @@ Ra = 287.
 g = 9.81
 Cp = 1004.
 
-created = True
-#iststr = "186"
+created = False
 
 
 if not(created): 
     iststr = sys.argv[1]
+    ist = int(iststr)
     # Get id stations couples of t and pr
-
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/Inforr10Stations.pickle",'rb') as f:
+    with open("Inforr10Stations.pickle",'rb') as f:
         _,_,rrid,_,_,_ = pickle.load(f)    
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/Infot10Stations.pickle",'rb') as f:
+    with open("Infot10Stations.pickle",'rb') as f:
         _,_,tid,_,_,_ = pickle.load(f)
     stid = []
     for ist in range(0,tid.shape[0]):
@@ -481,224 +298,161 @@ if not(created):
     
     nst = len(stid)
     indstrr = np.isin(rrid,stid)
-
-    # Load EUCLID
-
-    #with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Light.pickle",'rb') as f:
-    #   light, = pickle.load(f)
-
-    #with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Lightning/Light.pickle",'rb') as f:
-    #   light, = pickle.load(f)
-
-    #light = light[indstrr,:,:][int(iststr),:,:]
-
-    
-    # Load CAPE
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/CAPE.pickle",'rb') as f:
-        cape, = pickle.load(f)
-
-    cape = cape[indstrr,:]    
     
     # Create and initialise arrays
-    altth = 1000
+    altth = 1000 # remove DWD station > 1000 m
     ntypes = 4 # stratiform, isolated convective, mcs, undefined
-    threshpr = 0.1
+    threshpr = 0.1 # mm/h
     nwet = 2
     
     
-    for ist in range(int(iststr),int(iststr)+1):
-        print(ist)
-        idloc=stid[ist]
+    idloc=stid[ist]
     
-        # Load Radar
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/radar/PrRad_" + idloc + ".pickle",'rb') as f:
-            prradl,prtypel,prradml = pickle.load(f) 
+    # Load Radar
+    with open("PrRad_" + idloc + ".pickle",'rb') as f:
+        prradl,prtypel,prradml = pickle.load(f) 
 
-        # Load Lightning
-        iststa = np.where(indstrr)[0][ist]
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Lightning/Light_Sta" + str(iststa) + ".pickle",'rb') as f:
-            lightl, = pickle.load(f) 
+    # Load Lightning
+    iststa = np.where(indstrr)[0][ist]
+    with open("Light_Sta" + str(iststa) + ".pickle",'rb') as f:
+        lightl, = pickle.load(f) 
 
-        nrad = lightl.shape[1] + 1 # 0 no lightning, then rad
+    nrad = lightl.shape[1] + 1 # 0 no lightning, then rad
     
-        pr_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        prrad_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        prradm_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        td_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        tt_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        temp_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        #dur_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        light_all = np.zeros((ntypes,nrad-1,nwet),dtype='object')
+    pr_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prrad_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prradm_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    td_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    tt_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    temp_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    light_all = np.zeros((ntypes,nrad-1,nwet),dtype='object')
     
-        for itype in range(0,ntypes):
-            for irad in range(0,nrad):    
-                for iwet in range(0,nwet):
-                    pr_all[itype,irad,iwet] = []
-                    prrad_all[itype,irad,iwet] = []
-                    prradm_all[itype,irad,iwet] = []
-                    td_all[itype,irad,iwet] = []
-                    temp_all[itype,irad,iwet] = []
-                    tt_all[itype,irad,iwet] = []
-                    #dur_all[itype,irad,iwet] = []
-                    if (irad>=1):
-                        light_all[itype,irad-1,iwet] = []
+    for itype in range(0,ntypes):
+        for irad in range(0,nrad):    
+            for iwet in range(0,nwet):
+                pr_all[itype,irad,iwet] = []
+                prrad_all[itype,irad,iwet] = []
+                prradm_all[itype,irad,iwet] = []
+                td_all[itype,irad,iwet] = []
+                temp_all[itype,irad,iwet] = []
+                tt_all[itype,irad,iwet] = []
+                if (irad>=1):
+                    light_all[itype,irad-1,iwet] = []
 
-        # RR
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/rr10min_" + idloc + ".pickle",'rb') as f:
-            rrlon,rrlat,rrid,rralt,rrts,rrte,pr,qn,dur,tt_rr = pickle.load(f)
-        #ts = ((datetime(int(rrts[0:4]),int(rrts[4:6]),int(rrts[6:8]))-datetime(1900, 1, 1)).total_seconds())/(60)
-        #tt_rr = np.arange(ts,ts+10*pr.shape[0],10)
+    # RR
+    with open("rr10min_" + idloc + ".pickle",'rb') as f:
+        rrlon,rrlat,rrid,rralt,rrts,rrte,pr,qn,dur,tt_rr = pickle.load(f)
         
-        # select quality data    
-        indqual =np.logical_and(np.isfinite(qn),qn>1)
-        if (np.sum(indqual)>0):
-            pr = pr[indqual]
-            qn = qn[indqual]
-            dur = dur[indqual]
-            tt_rr = tt_rr[indqual]
-        else:
-            continue
+    # select quality data    
+    indqual =np.logical_and(np.isfinite(qn),qn>1)
+    if (np.sum(indqual)>0):
+        pr = pr[indqual]
+        qn = qn[indqual]
+        dur = dur[indqual]
+        tt_rr = tt_rr[indqual]
+    else:
+        sys.exit("No quality data")
         
-        # select not nan data
-        indfin = np.isfinite(pr)
-        #indfin = np.logical_and(np.isfinite(pr),np.isfinite(dur)) # 502 -> 185 stations with duration finite -> Not anymore!
-        if (np.sum(indfin)>0):
-            pr = pr[indfin]
-            qn = qn[indfin]
-            #dur = dur[indfin]
-            tt_rr = tt_rr[indfin]
-        else:
-            continue
-        # T
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/t10min_" + idloc + ".pickle",'rb') as f:
-            tlon,tlat,tidloc,talt,tts,tte,press,qn,temp,td,tt_t = pickle.load(f)
+    # select not nan data
+    indfin = np.isfinite(pr)
+    if (np.sum(indfin)>0):
+        pr = pr[indfin]
+        qn = qn[indfin]
+        tt_rr = tt_rr[indfin]
+    else:
+        sys.exit("Only nan data")
+        
+    # T
+    with open("t10min_" + idloc + ".pickle",'rb') as f:
+        tlon,tlat,tidloc,talt,tts,tte,press,qn,temp,td,tt_t = pickle.load(f)
                 
-        #ts = ((datetime(int(tts[0:4]),int(tts[4:6]),int(tts[6:8]))-datetime(1900, 1, 1)).total_seconds())/60
-        #tt_t = np.arange(ts,ts+10*temp.shape[0],10)
+    # select quality data
+    indqual =np.logical_and(np.isfinite(qn),qn>1)
+    if (np.sum(indqual)>0):
+        temp = temp[indqual]
+        qn = qn[indqual]
+        td = td[indqual]
+        press = press[indqual]
+        tt_t = tt_t[indqual]
+    else:
+        sys.exit("No quality data")
         
-        # select quality data
-        indqual =np.logical_and(np.isfinite(qn),qn>1)
-        if (np.sum(indqual)>0):
-            temp = temp[indqual]
-            qn = qn[indqual]
-            td = td[indqual]
-            press = press[indqual]
-            tt_t = tt_t[indqual]
-        else:
-            continue
-        
-        # select not nan data
-        indfin = np.logical_and(np.isfinite(temp),np.isfinite(td))
-        if (np.sum(indfin)>0):
-            temp = temp[indfin]
-            qn = qn[indfin]
-            td = td[indfin]
-            press = press[indfin]
-            tt_t = tt_t[indfin]
-        else:
-            continue
+    # select not nan data
+    indfin = np.logical_and(np.isfinite(temp),np.isfinite(td))
+    if (np.sum(indfin)>0):
+        temp = temp[indfin]
+        qn = qn[indfin]
+        td = td[indfin]
+        press = press[indfin]
+        tt_t = tt_t[indfin]
+    else:
+        sys.exit("Only nan data")
         
         
-        # Select wet 10 minutes > threshpr
+    # Select wet 10 minutes > threshpr
         
-        indwet = (pr>threshpr)
-        if (np.sum(indwet)>0):
-            tt_rr_dry = tt_rr[np.logical_not(indwet)]
-            tt_rr = tt_rr[indwet]
-            pr = pr[indwet]
-            #td = td[indwet]
-            #temp = temp[indwet]
-            #press = press[indwet]
-            #dur = dur[indwet]
-        else:
-            continue
+    indwet = (pr>threshpr)
+    if (np.sum(indwet)>0):
+        tt_rr_dry = tt_rr[np.logical_not(indwet)]
+        tt_rr = tt_rr[indwet]
+        pr = pr[indwet]
+    else:
+        sys.exit("Only dry data")        
         
-        # Select strictly pos durations, Not anymore!
-        """
-        inddur = (dur>0)
-        if (np.sum(inddur)>0):
-            tt_rr = tt_rr[inddur]
-            pr = pr[inddur]
-            #td = td[inddur]
-            #temp = temp[inddur]
-            #press = press[inddur]
-            dur = dur[inddur]
-        else:
-            continue    
-        """
-        
-        # Common times with Lightning 
-        ts = (datetime(2005,1,1) - datetime(1900, 1, 1)).total_seconds()/60
-        te = (datetime(2020,12,31,23,30) - datetime(1900, 1, 1)).total_seconds()/60
+    # Common times with Lightning 
+    ts = (datetime(2005,1,1) - datetime(1900, 1, 1)).total_seconds()/60
+    te = (datetime(2020,12,31,23,30) - datetime(1900, 1, 1)).total_seconds()/60
 
-        indgpmera = np.logical_and(tt_rr >= ts + 10, tt_rr <= te + 30)
-        indgpmerat = np.logical_and(tt_t >= ts + 10, tt_t <= te + 30)
-        indgpmera_dry = np.logical_and(tt_rr_dry >= ts + 10, tt_rr_dry <= te + 30)
+    indlightera = np.logical_and(tt_rr >= ts + 10, tt_rr <= te + 30)
+    indlighterat = np.logical_and(tt_t >= ts + 10, tt_t <= te + 30)
+    indlightera_dry = np.logical_and(tt_rr_dry >= ts + 10, tt_rr_dry <= te + 30)
         
-        if (np.sum(indgpmera)>0):
-            tt_rr = tt_rr[indgpmera]
-            pr = pr[indgpmera]
-            #td = td[indgpmerat]
-            #temp = temp[indgpmerat]
-            #press = press[indgpmerat]
-            #dur = dur[indgpmera]
-            tt_rr_dry = tt_rr_dry[indgpmera_dry]
-        else:
-            continue
+    if (np.sum(indlightera)>0):
+        tt_rr = tt_rr[indlightera]
+        pr = pr[indlightera]
+        tt_rr_dry = tt_rr_dry[indlightera_dry]
+    else:
+        sys.exit("No matching times between station data and lightning data")
         
         
         
-        # Find temperature cape before event
+    # Find temperature before event
         
-        capel = cape[ist,:]
         
-        nt = tt_rr.shape[0]
-        if (nt>0):
-            newtt_t = np.zeros((nt))
-            iswettemp = np.zeros((nt))
-            newtemp = np.zeros((nt))
-            newtd = np.zeros((nt))
-            newcape = np.zeros((nt))
-            for it in range(0,nt):
-                tt_rrloc = tt_rr[it]
-                ind_dry = np.logical_and(tt_rrloc - tt_rr_dry>=5, tt_rrloc - tt_rr_dry <= 180)  # search dry 10 minutes up to 3 hours before event
-                tt_rrera = (tt_rrloc -  (((datetime(2005,1,1)-datetime(1900,1,1))).total_seconds())/60)/60
-                indera = np.array([int(tt_rrera)]*3) - np.array([0,1,2])
-                if np.any(indera<0):
-                    newcape[it] = np.nan
+    nt = tt_rr.shape[0]
+    if (nt>0):
+        newtt_t = np.zeros((nt))
+        iswettemp = np.zeros((nt))
+        newtemp = np.zeros((nt))
+        newtd = np.zeros((nt))
+        for it in range(0,nt):
+            tt_rrloc = tt_rr[it]
+            ind_dry = np.logical_and(tt_rrloc - tt_rr_dry>=5, tt_rrloc - tt_rr_dry <= 180)  # search dry 10 minutes up to 3 hours before event
+            if (np.sum(ind_dry)>0):
+                temploc = []
+                tdloc = []
+                for ttdry in tt_rr_dry[ind_dry]:
+                    if np.any(np.abs(tt_t-ttdry)<10):
+                        indt = np.abs(tt_t-ttdry)<10
+                        temploc.append(np.amax(temp[indt])) 
+                        tdloc.append(np.amax(td[indt])) 
+                             
+                if (len(temploc)>0):
+                    newtemp[it] = np.amax(temploc)
+                    newtd[it] = np.amax(tdloc)
+                else:
                     newtemp[it] = np.nan
                     newtd[it] = np.nan
-                else:               
-                    #ts = ((datetime(int(tts[0:4]),int(tts[4:6]),int(tts[6:8]))-datetime(1900, 1, 1)).total_seconds())/60
-                    #tt_t = np.arange(ts,ts+10*temp.shape[0],10)
-                    
-                    newcape[it] = np.amax(capel[indera])
 
-                    if (np.sum(ind_dry)>0):
-                        temploc = []
-                        tdloc = []
-                        for ttdry in tt_rr_dry[ind_dry]:
-                            if np.any(np.abs(tt_t-ttdry)<10):
-                                indt = np.abs(tt_t-ttdry)<10
-                                temploc.append(np.amax(temp[indt])) 
-                                tdloc.append(np.amax(td[indt])) 
-                                
-                        if (len(temploc)>0):
-                            newtemp[it] = np.amax(temploc)
-                            newtd[it] = np.amax(tdloc)
-                        else:
-                            newtemp[it] = np.nan
-                            newtd[it] = np.nan
-
-                    else:
-                        iswettemp[it] = 1
-                        ind_t = np.logical_and(tt_rrloc - tt_t>=5, tt_rrloc - tt_t <= 180)
-                        if (np.sum(ind_t)>0):
-                            newtemp[it] = np.amax(temp[ind_t])
-                            newtd[it] = np.amax(td[ind_t])
-                        else:
-                            newtemp[it] = np.nan
-                            newtd[it] = np.nan
+            else:
+                iswettemp[it] = 1
+                ind_t = np.logical_and(tt_rrloc - tt_t>=5, tt_rrloc - tt_t <= 180)
+                if (np.sum(ind_t)>0):
+                    newtemp[it] = np.amax(temp[ind_t])
+                    newtd[it] = np.amax(td[ind_t])
+                else:
+                    newtemp[it] = np.nan
+                    newtd[it] = np.nan
             
         temp = newtemp
         td = newtd
@@ -709,12 +463,10 @@ if not(created):
             temp = temp[indfin]
             td = td[indfin]
             pr = pr[indfin]
-            #dur = dur[indfin]
             tt = tt_rr[indfin]
             iswettemp = iswettemp[indfin]
-            newcape = newcape[indfin]
         else:
-            continue
+            sys.exit("Only nan data")
         
         # Correct temperature according to a dry adiabitic lapse rate
         nper = len(tts)
@@ -724,7 +476,7 @@ if not(created):
             datefloat = dateloc.year * 10000 + dateloc.month*100 + dateloc.day + (dateloc.hour)/24. + (dateloc.minute)/(60.*24) + (15./(60.*24))
             for irrts in range(0,nper):
                 if (datefloat>=int(tts[irrts]) and datefloat<int(tte[irrts])+1):
-                    temp[it] = temp[it] + (g/Cp)*talt[irrts] ####### ATTENTION
+                    temp[it] = temp[it] + (g/Cp)*talt[irrts]
                     td[it] = td[it] + g*talt[irrts]/(alpha*Ra*(temp[it]+273.15))
         
         
@@ -743,7 +495,6 @@ if not(created):
         for irad in range(0,nrad):
             indrad[irad] = []  
 
-        #lightl = light[ist,:,:]
         tini = ((datetime(2007,1,1) - datetime(1900,1,1)).total_seconds()/60.)
         tradl = np.arange(tini,tini+10*len(prradl),10)
 
@@ -760,8 +511,7 @@ if not(created):
             indminl = np.argmin(np.abs(tt[it] - 5 - (np.array(tradl) + 5)))
             indmin.append(indminl)
             mint = np.abs(tt[it] - 5 - (tradl[indminl] + 5))
-            capell = newcape[it]
-            if ((mint < 6) and not(prtypel[indminl]==0 and capell>100.)):
+            if ((mint < 6) and not(prtypel[indminl]==0)):
                 indtype[int(prtypel[indminl])].append(it)
             else:
                 indtype[3].append(it)
@@ -795,26 +545,18 @@ if not(created):
                     prradm_all[itype,irad,iwet] = prradm_all[itype,irad,iwet] + list(prradml[indloc])
                     td_all[itype,irad,iwet] = td_all[itype,irad,iwet] + list(td[indloc])
                     temp_all[itype,irad,iwet] = temp_all[itype,irad,iwet] + list(temp[indloc])
-                    #dur_all[itype,irad,iwet] = dur_all[itype,irad,iwet] + list(dur[indloc])
                     tt_all[itype,irad,iwet] = tt_all[itype,irad,iwet] + list(tt[indloc])
                     if (irad>=1):
                         light_all[itype,irad-1,iwet] = light_all[itype,irad-1,iwet] + list(lightl[indloc,irad-1])
 
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_typev7/tvsp_lightRadarv7_" + iststr + ".pickle",'wb') as f:
+    with open("tvsp_lightRadarv7_" + iststr + ".pickle",'wb') as f:
         pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all],f)
 
-#### TEST TMP ####
-#    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_typev7/tvsp_lightv7_0.pickle",'rb') as f:
-#        pr_alll,_,_,_,_,_ = pickle.load(f)
-#    
-#    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_typev7/tvsp_typev7_0.pickle",'rb') as f:
-#        pr_alltype,td_alll,temp_alll,dur_alll,cape_alll,tt_alll,light_alll = pickle.load(f)
- 
         
 #concatenate
-if 0:
+if 0: # set as 1 if you want to concatenate all stations, once the first part is done.
        
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_typev7/tvsp_lightRadarv7_0.pickle",'rb') as f:
+    with open("tvsp_lightRadarv7_0.pickle",'rb') as f:
         pr_alll,_,_,_,_,_,_ = pickle.load(f)
     
     ntypes = pr_alll.shape[0]
