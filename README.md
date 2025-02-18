@@ -47,22 +47,27 @@ This script converts 5-min radar precipitation and precipitation type data into 
 Input files: radolan_YYYYMM.nc, Inforr10Stations.pickle, prtype_5min_01deg_YYYYMM.pickle, rr10min_ID.pickle  
 Output files: Radar_YYYYMM_INDEXSTATION.pickle, PrRad_IDSTATION.pickle  
 
-1.6 RegridLightning.py
+1.6 makeRadarforStationHourly.py  
+This script converts 5-min radar precipitation and precipitation type data into radar hourly precipitation and precipitation type at the location of the DWD weather stations (one file per station)  
+Input files: radolan_YYYYMM.nc, InforrHourlyStations.pickle, prtype_5min_01deg_YYYYMM.pickle, rrhourly_ID.pickle  
+Output files: RadarHourly_YYYYMM_INDEXSTATION.pickle, PrRadHourly_IDSTATION.pickle  
+
+1.7 RegridLightning.py
 This scripts regrids EUCLID lightning strikes from their native grid to a 0.1° grid and stores the values in monthly files.  
 Input files: EUCLID_FL_CG_YYYYMMDD_HHmmss_YYYYMMDD_HHmmss.dat  
 Output files: EUCLID_YYYYMM.pickle
 
-1.7 makeLightforStation.py  
+1.8 makeLightforStation.py  
 This script gathers lightning data within a radius R of the stations, for 10 min and 6-hour centered time windows.  
 Input files: EUCLID_FL_CG_YYYYMMDD_HHmmss_YYYYMMDD_HHmmss.dat, Inforr10Stations.pickle  
 Output files: Light_YYYYMM.pickle, Light_StaINDEXSTATION.pickle, Light_StaINDEXSTATION_strat.pickle  
 
-1.8 makeLightforStation_hourly.py  
+1.9 makeLightforStation_hourly.py  
 This script is the equivalent of makeLightforStation.py but for the hourly station data set. It gathers lightning data within a radius R of the hourly stations, for 1-hour and 6-hour centered time windows.  
 Input files: EUCLID_FL_CG_YYYYMMDD_HHmmss_YYYYMMDD_HHmmss.dat, InforrHourlyStations.pickle
 Output files: LightHourly_YYYYMM.pickle, LightHourly_StaINDEXSTATION.pickle, LightHourly_StaINDEXSTATION_strat.pickle
 
-1.9 makeLightforStation_temporal.py  
+1.10 makeLightforStation_temporal.py  
 This script is the equivalent of makeLightforStation.py but for precipitation events. It gathers lightning data within a time T from the precipitation events, and according to Berg et al. (2013) and Molnar et al. (2015) studies.  
 Input files: Light_StaINDEXSTATION.pickle, Inforr10Stations.pickle, rr10min_IDSTATION.pickle  
 Output files: Light_StaINDEXSTATION_temporal.pickle, Light_StaINDEXSTATION_temporal_strat.pickle  
