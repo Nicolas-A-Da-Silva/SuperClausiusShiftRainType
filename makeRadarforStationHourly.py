@@ -1,4 +1,8 @@
 #!/usr/bin/env python
+### This script converts 5-min radar precipitation and precipitation type data into radar hourly precipitation and precipitation type at the location of the DWD weather stations (one file per station)
+### Input files: Inforr10Stations.pickle, prtype_5min_01deg_YYYYMM.pickle, rr10min_ID.pickle
+### Output files: Radar_YYYYMM_INDEXSTATION.pickle, PrRad_IDSTATION.pickle
+
 import pickle
 import numpy as np
 import os
@@ -16,14 +20,12 @@ import sys
 from calendar import monthrange
 
 
-yeamon = sys.argv[1]
-#yeamon = "200807"
+yeamon = sys.argv[1] #YYYYMM, e.g. "200807"
 ist = sys.argv[2]
 ist = int(ist)
 acc = 60# min 
 created = False
 if not(created):
-    os.chdir("/home/nicolas.dasilva/labspaces/mcs-extreme-precipitation-and-future-climate/data/inbox/Radolan/drnet/00/rr/l3/hdfd/miub/" + yeamon[0:4] + "/monthfiles/")
     fn = "radolan_" + yeamon + ".nc"
     ds = nc.Dataset(fn)
     
