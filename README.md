@@ -94,7 +94,7 @@ This script derives the main statistics for the T vs P hourly relationship, gath
 Input files: InforrHourlyStations.pickle, InfotdHourlyStations.pickle, PrRadHourly_IDSTATION.pickle, LightHourly_StaINDEXSTATION.pickle, rrhourly_IDSTATION.pickle, thourly_IDSTATION.pickle  
 Output files: tvsp_lightRadar_hourly_INDEXSTATION.pickle, tvsp_lightRadar_hourly.pickle, tvsp_lightRadar_plotdata_hourly.pickle  
 
-2.3 maketvsp_LightRadar_strat0p1.py
+2.3 maketvsp_LightRadar_strat_0p1.py
 This script derives the main statistics for the T vs P relationship for stratiform precipitation, gathering all the data for individual stations.  
 Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaINDEXSTATION.pickle or Light_StaINDEXSTATION_strat.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle  
 Output files: tvsp_lightRadar_PRTHRESHOLD_INDEXSTATION_stratSTRATOPTIONmin.pickle, tvsp_lightRadar_PRTHRESHOLD_stratSTRATOPTIONmin.pickle, tvsp_lightRadar_plotdata_PRTHRESHOLD_stratSTRATOPTIONminFIXBINOPTION.pickle  
