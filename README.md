@@ -54,5 +54,7 @@ Output files: EUCLID_YYYYMM.pickle
 
 # 2) Deriving statistics:
 
-2.1 maketvsp_lightRadarv7.py  
-This file derives the main statistics
+2.1 maketvsp_lightRadar.py  
+This script derives the main statistics for the T vs P relationship, gathering all the data for individual stations.  
+Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_ID.pickle, Light_StaSTATIONINDEX.pickle, rr10min_ID.pickle, t10min_ID.pickle  
+Output files: tvsp_lightRadar_STATIONINDEX.pickle, tvsp_lightRadar.pickle, tvsp_lightRadar_plotdataFIXBINOPTION.pickle  
