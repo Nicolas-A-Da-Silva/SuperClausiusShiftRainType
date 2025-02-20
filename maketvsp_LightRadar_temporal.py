@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 ### This script derives the main statistics for the T vs P relationship, ranged according to different time window for lightning strike occurrence at fixed radius, gathering all the data for individual stations.
-### Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaINDEXSTATION.pickle or Light_StaINDEXSTATION_strat.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle
+### This script notably compute the T vs P relationship according to Berg et al. (2013) and Molnar et al. (2015) studies.
+### Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaINDEXSTATION_temporal.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle
 ### Output files: tvsp_lightRadar_PRTHRESHOLD_INDEXSTATION_stratSTRATOPTIONmin.pickle, tvsp_lightRadar_PRTHRESHOLD_stratSTRATOPTIONmin.pickle, tvsp_lightRadar_plotdata_PRTHRESHOLD_stratSTRATOPTIONminFIXBINOPTION.pickle
 
 import pickle
@@ -321,7 +322,7 @@ if not(created):
         pr = pr[indlightera]
         tt_rr_dry = tt_rr_dry[indgpmera_dry]
     else:
-        sys.exit("No common time with lightning data)
+        sys.exit("No common time with lightning data")
 
     # Find temperature before event
                 
@@ -476,9 +477,9 @@ if not(created):
 
         
 #concatenate
-if 1:
+if 0: # set as 1 if you want to concatenate all stations, once the first part is done.
        
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_typev7/tvsp_lightRadarv7_0_temporal.pickle",'rb') as f:
+    with open("tvsp_lightRadar_0_temporal.pickle",'rb') as f:
         pr_alll,_,_,_,_,_,_ = pickle.load(f)
     
     ntypes = pr_alll.shape[0]
@@ -505,22 +506,20 @@ if 1:
                 if (irad >= 1):
                     light_all[itype,irad-1,iwet] = []
 
-    nst = 519 ########################
+    nst = 519 # Number of stations
     nevents = np.zeros((nst,ntypes,nrad,nwet))
     
     for ist in range(0,nst):
         print(ist)
         iststr = str(ist)
         try:
-            with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_typev7/tvsp_lightRadarv7_" + iststr + "_temporal.pickle",'rb') as f:
+            with open("tvsp_lightRadar_" + iststr + "_temporal.pickle",'rb') as f:
                 pr_alll,prrad_alll,prradm_alll,td_alll,temp_alll,tt_alll,light_alll = pickle.load(f)        
-            
-            #print(len(pr_alll[0,1,0]) + len(pr_alll[1,1,0]) + len(pr_alll[2,1,0]) + len(pr_alll[3,1,0]))
-            
+                        
             for itype in range(0,ntypes):
                 for irad in range(0,nrad):
                     for iwet in range(0,nwet):
-                        ind=np.array(temp_alll[itype,irad,iwet])>5
+                        ind=np.array(temp_alll[itype,irad,iwet])>5 # Retain T>5 degree Celsius to avoid snow
                         pr_all[itype,irad,iwet] = pr_all[itype,irad,iwet] + list(np.array(pr_alll[itype,irad,iwet])[ind])
                         prrad_all[itype,irad,iwet] = prrad_all[itype,irad,iwet] + list(np.array(prrad_alll[itype,irad,iwet])[ind])
                         td_all[itype,irad,iwet] = td_all[itype,irad,iwet] + list(np.array(td_alll[itype,irad,iwet])[ind])
@@ -535,12 +534,12 @@ if 1:
         except:
             pass
             print(ist)
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_lightRadarv7_temporal.pickle",'wb') as f:
+    with open("tvsp_lightRadar_temporal.pickle",'wb') as f:
         pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents],f)
 
 
 if 1:      
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_lightRadarv7_temporal.pickle",'rb') as f:
+    with open("tvsp_lightRadar_temporal.pickle",'rb') as f:
         pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents = pickle.load(f)   
 
 
@@ -780,9 +779,6 @@ if 1:
                 ttallb_temp[irad,iwet] = ttbl
                 if (irad>=1):
                     lightallb_temp[irad-1,iwet] = lightbl 
-                #prallbpdf_temp[irad,iwet] = prbpdfloc
-                #prallbcdf_temp[irad,iwet] = prbcdfloc
-                #ballpdf_temp[irad,iwet] = bpdfloc
                 
         ## type, rad independent
         for itype in range(0,ntypes):
@@ -952,5 +948,5 @@ if 1:
     del pr_all, td_all, temp_all, light_all, tt_all
 
         
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_lightRadar_plotdatav7_temporal" + fixbinstr + ".pickle",'wb') as f:
+    with open("tvsp_lightRadar_plotdata_temporal" + fixbinstr + ".pickle",'wb') as f:
         pickle.dump([prb_temp,prb_td,prradb_temp,prradb_td,prradmb_temp,prradmb_td,lightb_temp,lightb_td,tdb,tdb_ext,tempb,prallb_temp,prallb_td,prradallb_temp,prradallb_td,lightallb_temp,lightallb_td,tdallb,tempallb,prbtype_td,prradbtype_temp,prradbtype_td,lightbtype_temp,lightbtype_td,tdbtype,tempbtype,prbaaa_td,prradbaaa_temp,prradbaaa_td,lightbaaa_temp,lightbaaa_td,tdbaaa,tempbaaa,nbins,nsamples,nsamplestype,nsamplesall,nsamplesaaa,nsamplesind,nsamplesindtype,nsamplesindall,nsamplesindaaa,binhist,hist_type,hist_all,hist_aaa,prallbpdf_td,ballpdf_td,prbpdf_td,bpdf_td,binpdf,ttb_td,ttb_temp,ttallb_td,ttallb_temp,istb_td,istb_temp,nev_all],f)
