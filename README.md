@@ -20,6 +20,11 @@ This script defines the type of Precipitation Features (PFs) type (Stratiform, i
 Input files: TrackedPFv2_YYYYMM.pickle, EUCLID_YYYYMM.pickle, radar_5min_01deg_YYYYMM.pickle  
 Output files: TrackedPFv2_YYYYMM.pickle  
 
+0.4 Reshapetype3D.py
+This script creates maps of precipitation type from radar precipitation at 0.1 degrees and from the object files of precipitation features (PFs).
+Input files: TrackedPFv2_YYYYMM.pickle, radar_5min_01deg_YYYYMM.pickle
+Output files: prtype_5min_01deg_YYYYMM.pickle
+
 # 1) Reformating data files:
 
 1.1 makeInfoStations.py  
