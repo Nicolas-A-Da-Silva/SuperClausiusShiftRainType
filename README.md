@@ -114,4 +114,4 @@ Output files: tvsp_LightRadar_INDEXSTATION_temporal.pickle, tvsp_LightRadar_temp
 3.1 MakeScalingFigs.py  
 This script plots figures 2, 3, S2, S3, S4, S7, S8 of the article.  
 Input files: tvsp_LightRadar_plotdata_PRTHRESHOLD_FIXBINOPTION.pickle, tvsp_LightRadar_plotdata_PRTHRESHOLD_stratSTRATOPTIONmin_FIXBINOPTION.pickle, tvsp_LightRadar_plotdata_temporal_FIXBINOPTION.pickle  
-Output files: Figure 2, 3, S2, S3, S4, S7, S8.  
+Output files: Fig2.pdf, Fig3.pdf, FigS2.pdf, FigS3.pdf, FigS4.pdf, FigS7.pdf, FigS8.pdf  
