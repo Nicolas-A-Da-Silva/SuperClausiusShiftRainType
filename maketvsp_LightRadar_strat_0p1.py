@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 ### This script derives the main statistics for the T vs P relationship for stratiform precipitation, gathering all the data for individual stations.
 ### Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaINDEXSTATION.pickle or Light_StaINDEXSTATION_strat.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle
-### Output files: tvsp_lightRadar_PRTHRESHOLD_INDEXSTATION_stratSTRATOPTIONmin.pickle, tvsp_lightRadar_PRTHRESHOLD_stratSTRATOPTIONmin.pickle, tvsp_lightRadar_plotdata_PRTHRESHOLD_stratSTRATOPTIONminFIXBINOPTION.pickle
+### Output files: tvsp_LightRadar_PRTHRESHOLD_INDEXSTATION_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_PRTHRESHOLD_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_plotdata_PRTHRESHOLD_stratSTRATOPTIONminFIXBINOPTION.pickle
 
 import pickle
 import numpy as np
@@ -566,14 +566,14 @@ if not(created):
                 if (irad == 0):
                     light_all[itype,irad-1,iwet] = light_all[itype,irad-1,iwet] + list(lightl[indloc,irad-1])
 
-    with open("tvsp_lightRadar_" + threshprstr + "_" + iststr + "_strat" + lightstratdur + "min.pickle",'wb') as f:
+    with open("tvsp_LightRadar_" + threshprstr + "_" + iststr + "_strat" + lightstratdur + "min.pickle",'wb') as f:
         pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all],f)
     
         
 #Concatenate all stations
 if 0:
        
-    with open("tvsp_lightRadar_" + threshprstr + "_0_strat" + lightstratdur + "min.pickle",'rb') as f:
+    with open("tvsp_LightRadar_" + threshprstr + "_0_strat" + lightstratdur + "min.pickle",'rb') as f:
         pr_alll,_,_,_,_,_,_ = pickle.load(f)
     
     ntypes = pr_alll.shape[0]
@@ -607,7 +607,7 @@ if 0:
         print(ist)
         iststr = str(ist)
         try:
-            with open("tvsp_lightRadar_" + threshprstr + "_" + iststr + "_strat" + lightstratdur + "min.pickle",'rb') as f:
+            with open("tvsp_LightRadar_" + threshprstr + "_" + iststr + "_strat" + lightstratdur + "min.pickle",'rb') as f:
                 pr_alll,prrad_alll,prradm_alll,td_alll,temp_alll,tt_alll,light_alll = pickle.load(f)        
                         
             for itype in range(0,ntypes):
@@ -628,12 +628,12 @@ if 0:
         except:
             pass
             print(ist)
-    with open("tvsp_lightRadar_" + threshprstr + "_strat" + lightstratdur + "min.pickle",'wb') as f:
+    with open("tvsp_LightRadar_" + threshprstr + "_strat" + lightstratdur + "min.pickle",'wb') as f:
         pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents],f)
 
 
 if 1: # Compute the main statistics
-    with open("tvsp_lightRadar_" + threshprstr + "_strat" + lightstratdur + "min.pickle",'rb') as f:
+    with open("tvsp_LightRadar_" + threshprstr + "_strat" + lightstratdur + "min.pickle",'rb') as f:
         pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents = pickle.load(f)   
     
     ntypes = pr_all.shape[0]  
