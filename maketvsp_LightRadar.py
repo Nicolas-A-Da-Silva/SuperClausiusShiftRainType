@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 ### This script derives the main statistics for the T vs P relationship, gathering all the data for individual stations.
 ### Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaINDEXSTATION.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle
-### Output files: tvsp_lightRadar_INDEXSTATION.pickle, tvsp_lightRadar.pickle, tvsp_lightRadar_plotdataFIXBINOPTION.pickle
+### Output files: tvsp_LightRadar_PRTHRESHOLD_INDEXSTATION.pickle, tvsp_LightRadar_PRTHRESHOLD.pickle, tvsp_LightRadar_plotdata_PRTHRESHOLD_FIXBINOPTION.pickle
 
 import pickle
 import numpy as np
@@ -274,11 +274,14 @@ def GetSeason(tt):
 
 ###################################### END Functions ####################################################
 
-
 alpha = 0.065
 Ra = 287.
 g = 9.81
 Cp = 1004.
+
+## OPTION resolution 
+threshpr = 0.1
+threshprstr = "0p1"
 
 created = False
 
@@ -549,14 +552,13 @@ if not(created): # Collect and store lightning, station, and precipitation type 
                     if (irad>=1):
                         light_all[itype,irad-1,iwet] = light_all[itype,irad-1,iwet] + list(lightl[indloc,irad-1])
 
-    with open("tvsp_lightRadar_" + iststr + ".pickle",'wb') as f:
+    with open("tvsp_" + threshprstr + "_" + iststr + ".pickle",'wb') as f:
         pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all],f)
-
-        
+                
 #concatenate
 if 0: # set as 1 if you want to concatenate all stations, once the first part is done.
        
-    with open("tvsp_lightRadar_0.pickle",'rb') as f:
+    with open("tvsp__" + threshprstr + "_" + "0.pickle",'rb') as f:
         pr_alll,_,_,_,_,_,_ = pickle.load(f)
     
     ntypes = pr_alll.shape[0]
@@ -590,7 +592,7 @@ if 0: # set as 1 if you want to concatenate all stations, once the first part is
     for ist in range(0,nst):
         iststr = str(ist)
         try:
-            with open("tvsp_lightRadar_" + iststr + ".pickle",'rb') as f:
+            with open("tvsp_" + threshprstr + "_" + iststr + ".pickle",'rb') as f:
                 pr_alll,prrad_alll,prradm_alll,td_alll,temp_alll,tt_alll,light_alll = pickle.load(f)        
             
             for itype in range(0,ntypes):
@@ -610,12 +612,12 @@ if 0: # set as 1 if you want to concatenate all stations, once the first part is
         except:
             pass
             print(ist)
-    with open("tvsp_lightRadar.pickle",'wb') as f:
+    with open("tvsp_" + threshprstr + ".pickle",'wb') as f:
         pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents],f)
 
 
 if 0: # Calculate the main statistics
-    with open("tvsp_lightRadar.pickle",'rb') as f:
+    with open("tvsp_"+ threshprstr + ".pickle",'rb') as f:
         pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents = pickle.load(f)   
 
 
@@ -1302,7 +1304,7 @@ if 0: # Calculate the main statistics
     del pr_all, td_all, temp_all, light_all, tt_all
         
         
-    with open("tvsp_lightRadar_plotdata" + fixbinstr + ".pickle",'wb') as f:
+    with open("tvsp_plotdata_" + threshprstr + "_" + fixbinstr + ".pickle",'wb') as f:
         pickle.dump([prb_temp,prb_td,prradb_temp,prradb_td,prradmb_temp,prradmb_td,lightb_temp,lightb_td,tdb,tdb_ext,tempb,
                      prallb_temp,prallb_td,prradallb_temp,prradallb_td,prradmallb_temp,prradmallb_td,lightallb_temp,lightallb_td,tdallb,
                      tempallb,prbtype_td,prbtype_temp,prradbtype_temp,prradbtype_td,prradmbtype_temp,prradmbtype_td,lightbtype_temp,
