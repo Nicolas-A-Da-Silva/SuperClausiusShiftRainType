@@ -115,3 +115,8 @@ Output files: tvsp_LightRadar_INDEXSTATION_temporal.pickle, tvsp_LightRadar_temp
 This script plots figures 2, 3, S2, S3, S4, S7, S8 of the article.  
 Input files: tvsp_LightRadar_plotdata_PRTHRESHOLD_FIXBINOPTION.pickle, tvsp_LightRadar_plotdata_PRTHRESHOLD_stratSTRATOPTIONmin_FIXBINOPTION.pickle, tvsp_LightRadar_plotdata_temporal_FIXBINOPTION.pickle  
 Output files: Fig2.pdf, Fig3.pdf, FigS2.pdf, FigS3.pdf, FigS4.pdf, FigS7.pdf, FigS8.pdf  
+
+3.2 MakeIDF.py
+This script defines precipitation events and collect relevant data for each event in order to build the Intensity-Duration-Frequency (IDF) statistics. It then plots Fig. 4.
+Input files: Inforr10Stations.pickle, rr10min_IDSTATION.pickle, Light_StaIDSTATION.pickle, t10min_IDSTATION.pickle
+Output files: IDFdata_PRTHRESHOLD_INDEXSTATION.pickle, Fig4.pdf
