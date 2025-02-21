@@ -110,3 +110,8 @@ Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pi
 Output files: tvsp_LightRadar_INDEXSTATION_temporal.pickle, tvsp_LightRadar_temporal.pickle, tvsp_LightRadar_plotdata_temporalFIXBINOPTION.pickle  
 
 # 3) Plotting figures:
+
+3.1 MakeScalingFigs.py  
+This script plots figures 2, 3, S2, S3, S4, S7, S8 of the article.  
+Input files: tvsp_LightRadar_plotdata_PRTHRESHOLD_FIXBINOPTION.pickle, tvsp_LightRadar_plotdata_PRTHRESHOLD_stratSTRATOPTIONminFIXBINOPTION.pickle, tvsp_LightRadar_plotdata_temporalFIXBINOPTION.pickle  
+Output files: Figure 2, 3, S2, S3, S4, S7, S8.  
