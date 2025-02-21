@@ -92,7 +92,7 @@ Output files: Light_StaINDEXSTATION_temporal.pickle, Light_StaINDEXSTATION_tempo
 2.1 maketvsp_LightRadar.py  
 This script derives the main statistics for the T vs P relationship, gathering all the data for individual stations.  
 Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaINDEXSTATION.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle  
-Output files: tvsp_lightRadar_INDEXSTATION.pickle, tvsp_lightRadar.pickle, tvsp_lightRadar_plotdataFIXBINOPTION.pickle  
+Output files: tvsp_LightRadar_PRTHRESHOLD_INDEXSTATION.pickle, tvsp_LightRadar_PRTHRESHOLD.pickle, tvsp_LightRadar_plotdata_PRTHRESHOLD_FIXBINOPTION.pickle  
 
 2.2 maketvsp_LightRadar_hourly.py  
 This script derives the main statistics for the T vs P hourly relationship, gathering all the data for individual stations.  
