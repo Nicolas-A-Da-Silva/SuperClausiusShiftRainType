@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 ### This script derives the main statistics for the T vs P relationship for stratiform precipitation, gathering all the data for individual stations.
 ### Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaINDEXSTATION.pickle or Light_StaINDEXSTATION_strat.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle
-### Output files: tvsp_LightRadar_PRTHRESHOLD_INDEXSTATION_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_PRTHRESHOLD_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_plotdata_PRTHRESHOLD_stratSTRATOPTIONminFIXBINOPTION.pickle
+### Output files: tvsp_LightRadar_PRTHRESHOLD_INDEXSTATION_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_PRTHRESHOLD_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_plotdata_PRTHRESHOLD_stratSTRATOPTIONmin_FIXBINOPTION.pickle
 
 import pickle
 import numpy as np
