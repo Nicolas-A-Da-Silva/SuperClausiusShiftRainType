@@ -120,3 +120,8 @@ Output files: Fig2.pdf, Fig3.pdf, FigS2.pdf, FigS3.pdf, FigS4.pdf, FigS7.pdf, Fi
 This script defines precipitation events and collect relevant data for each event in order to build the Intensity-Duration-Frequency (IDF) statistics. It then plots Fig. 4.
 Input files: Inforr10Stations.pickle, rr10min_IDSTATION.pickle, Light_StaIDSTATION.pickle, t10min_IDSTATION.pickle
 Output files: IDFdata_PRTHRESHOLD_INDEXSTATION.pickle, Fig4.pdf
+
+3.3 StatisticalModel.py
+This scripts computes the statistical model for the scaling of precipitation extremes with dew-point temperatures and plots Fig. S5. 
+Input files: tvsp_LightRadar_plotdata_0p1.pickle, tvsp_LightRadar_plotdata_0p1_strat180min.pickle, tvsp_LightRadar_plotdata_Unclassified.pickle
+Output files: StatisticalModel_INDEXTDBIN.pickle, FigS5.pdf
