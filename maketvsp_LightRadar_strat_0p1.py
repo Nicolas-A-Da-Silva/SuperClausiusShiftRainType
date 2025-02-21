@@ -1303,7 +1303,7 @@ if 1: # Compute the main statistics
         
         
         
-    with open("tvsp_lightRadar_plotdata_" + threshprstr + "_strat" + lightstratdur + "min" + fixbinstr + ".pickle",'wb') as f:
+    with open("tvsp_LightRadar_plotdata_" + threshprstr + "_strat" + lightstratdur + "min" + fixbinstr + ".pickle",'wb') as f:
         pickle.dump([prb_temp,prb_td,prradb_temp,prradb_td,prradmb_temp,prradmb_td,lightb_temp,lightb_td,tdb,tdb_ext,tempb,
                      prallb_temp,prallb_td,prradallb_temp,prradallb_td,prradmallb_temp,prradmallb_td,lightallb_temp,lightallb_td,tdallb,
                      tempallb,prbtype_td,prbtype_temp,prradbtype_temp,prradbtype_td,prradmbtype_temp,prradmbtype_td,lightbtype_temp,
