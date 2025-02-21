@@ -105,8 +105,8 @@ Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pi
 Output files: tvsp_LightRadar_PRTHRESHOLD_INDEXSTATION_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_PRTHRESHOLD_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_plotdata_PRTHRESHOLD_stratSTRATOPTIONminFIXBINOPTION.pickle  
 
 2.4 maketvsp_LightRadar_temporal.py
-This script derives the main statistics for the T vs P relationship, ranged according to different time window for lightning strike occurrence at fixed radius, gathering all the data for individual stations. This script notably compute the T vs P relationship according to Berg et al. (2013) and Molnar et al. (2015) studies.  
+This script derives the main statistics for the T vs P relationship, ranged according to different time window for lightning strike occurrence at fixed radius, gathering all the data for individual stations. This script notably computes the T vs P relationship according to Berg et al. (2013) and Molnar et al. (2015) studies.  
 Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaINDEXSTATION_temporal.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle  
-Output files: tvsp_lightRadar_INDEXSTATION_temporal.pickle, tvsp_lightRadar_temporal.pickle, tvsp_lightRadar_plotdata_temporalFIXBINOPTION.pickle  
+Output files: tvsp_LightRadar_INDEXSTATION_temporal.pickle, tvsp_LightRadar_temporal.pickle, tvsp_LightRadar_plotdata_temporalFIXBINOPTION.pickle  
 
 # 3) Plotting figures:
