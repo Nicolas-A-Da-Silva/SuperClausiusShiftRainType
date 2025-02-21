@@ -2,7 +2,7 @@
 ### This script derives the main statistics for the T vs P relationship, ranged according to different time window for lightning strike occurrence at fixed radius, gathering all the data for individual stations.
 ### This script notably computes the T vs P relationship according to Berg et al. (2013) and Molnar et al. (2015) studies.
 ### Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaINDEXSTATION_temporal.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle
-### Output files: tvsp_LightRadar_INDEXSTATION_temporal.pickle, tvsp_LightRadar_temporal.pickle, tvsp_LightRadar_plotdata_temporalFIXBINOPTION.pickle
+### Output files: tvsp_LightRadar_INDEXSTATION_temporal.pickle, tvsp_LightRadar_temporal.pickle, tvsp_LightRadar_plotdata_temporal_FIXBINOPTION.pickle
 
 import pickle
 import numpy as np
