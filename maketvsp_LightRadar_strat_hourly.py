@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-###
-###
-###
+### This script derives the main statistics for the T vs P relationship for stratiform hourly precipitation, gathering all the data for individual stations.
+### Input files: InforrHourlyStations.pickle, InfotdHourlyStations.pickle, PrRadHourly_IDSTATION.pickle, LightHourly_StaINDEXSTATION.pickle or LightHourly_StaINDEXSTATION_strat.pickle, rrhourly_IDSTATION.pickle, thourly_IDSTATION.pickle
+### Output files: tvsp_LightRadar_PRTHRESHOLD_hourly_INDEXSTATION_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_PRTHRESHOLD_hourly_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_PRTHRESHOLD_plotdata_hourly_stratSTRATOPTIONmin_FIXBINOPTION.pickle
 
 import pickle
 import numpy as np
@@ -25,62 +25,6 @@ from scipy.integrate import solve_ivp
 from scipy.integrate import odeint
 from mpl_toolkits.axes_grid1 import host_subplot
 import mpl_toolkits.axisartist as AA
-
-def p99(data):
-    return np.percentile(data,99)
-def p999(data):
-    return np.percentile(data,99.9)
-def set_size(width, fraction=1, subplots=(1, 1)):
-    """Set figure dimensions to avoid scaling in LaTeX.
-
-    Parameters
-    ----------
-    width: float or string
-            Document width in points, or string of predined document type
-    fraction: float, optional
-            Fraction of the width which you wish the figure to occupy
-    subplots: array-like, optional
-            The number of rows and columns of subplots.
-    Returns
-    -------
-    fig_dim: tuple
-            Dimensions of figure in inches
-    """
-    if width == 'thesis':
-        width_pt = 426.79135
-    elif width == 'beamer':
-        width_pt = 307.28987
-    else:
-        width_pt = width
-
-    # Width of figure (in pts)
-    fig_width_pt = width_pt * fraction
-    # Convert from pt to inches
-    #inches_per_pt = 1 / 72.27
-    inches_per_pt = 1 # (already in inches)
-
-
-    # Golden ratio to set aesthetic figure height
-    # https://disq.us/p/2940ij3
-    golden_ratio = (5**.5 - 1) / 2
-
-    # Figure width in inches
-    fig_width_in = fig_width_pt * inches_per_pt
-    # Figure height in inches
-    fig_height_in = fig_width_in * golden_ratio * (subplots[0] / subplots[1])
-
-    return (fig_width_in, fig_height_in)
-
-def getpercfromcdf(bcdf,cdf,perctarg):
-    perctarg = perctarg/100.
-    imin = np.argmin(np.abs(perctarg - cdf))
-    if (perctarg - cdf[imin]>0.):
-        dp = (perctarg - cdf[imin])
-        perc = (dp * bcdf[imin+1] +  ( bcdf[imin+1] -  bcdf[imin] -dp) * bcdf[imin]) / (bcdf[imin+1] -  bcdf[imin])
-    else:
-        dp = (perctarg - cdf[imin-1])
-        perc = (dp * bcdf[imin] +  ( bcdf[imin] -  bcdf[imin-1] -dp) * bcdf[imin-1]) / (bcdf[imin] -  bcdf[imin-1])
-    return perc
       
 def calcperc(td,pr,light,tt,nevents,nbins,irad,perc,binpdf):
     nt = len(pr)
@@ -163,10 +107,9 @@ Ra = 287.
 g = 9.81
 Cp = 1004.
 
-created = True
-#iststr = "186"
+created = False
 
-## OPTION light strat 180 vs 10 min !!!!!!!!!!
+## OPTION light strat 180 vs 10 min.
 Light180 = True
 lightstratdur ='180' # min
 
@@ -179,9 +122,9 @@ threshprstr = "0p1"
 if not(created):
     # Get id stations couples of t and pr
     iststr = sys.argv[1]
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/InforrHourlyStations.pickle",'rb') as f:
+    with open("InforrHourlyStations.pickle",'rb') as f:
         _,_,rrid,_,_,_ = pickle.load(f)    
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/InfotdHourlyStations.pickle",'rb') as f:
+    with open("InfotdHourlyStations.pickle",'rb') as f:
         _,_,tid,_,_,_ = pickle.load(f)
     stid = []
     for ist in range(0,tid.shape[0]):
@@ -191,342 +134,261 @@ if not(created):
     nst = len(stid)
     indstrr = np.isin(rrid,stid)
 
-    # Load EUCLID
-
-    #with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Light.pickle",'rb') as f:
-    #   light, = pickle.load(f)
-
-    #with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Lightning/Light.pickle",'rb') as f:
-    #   light, = pickle.load(f)
-
-    #light = light[indstrr,:,:][int(iststr),:,:]
-
-    
-    # Load CAPE
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/CAPEhourly.pickle",'rb') as f:
-        cape, = pickle.load(f)
-
-    cape = cape[indstrr,:]    
-    
     # Create and initialise arrays
     altth = 1000
     ntypes = 4 # stratiform, isolated convective, mcs, undefined
     nwet = 2
     
+    ist = int(iststr)
+    idloc=stid[ist]
     
-    for ist in range(int(iststr),int(iststr)+1):
-        print(ist)
-        idloc=stid[ist]
+    # Load Radar
+    with open("PrRadHourly_" + idloc + ".pickle",'rb') as f:
+        prradl,prtypel,prradml = pickle.load(f) 
+
+    # Load Lightning
+    iststa = np.where(indstrr)[0][ist]
+    if Light180:
+        with open("LightHourly_Sta" + str(iststa) + "_strat.pickle",'rb') as f:
+            lightl, = pickle.load(f) 
+    else:
+        with open("LightHourly_Sta" + str(iststa) + ".pickle",'rb') as f:
+            lightl, = pickle.load(f) 
+
+
+    nrad = lightl.shape[1] + 1 # 0 no lightning, then rad
     
-        # Load Radar
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/radar/PrRadHourly_" + idloc + ".pickle",'rb') as f:
-            prradl,prtypel,prradml = pickle.load(f) 
-
-        # Load Lightning
-        iststa = np.where(indstrr)[0][ist]
-        if Light180:
-            with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Lightning/LightHourly_Sta" + str(iststa) + "_strat.pickle",'rb') as f:
-                lightl, = pickle.load(f) 
-        else:
-            with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/Lightning/LightHourly_Sta" + str(iststa) + ".pickle",'rb') as f:
-                lightl, = pickle.load(f) 
-
-
-        nrad = lightl.shape[1] + 1 # 0 no lightning, then rad
+    pr_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prrad_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    prradm_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    td_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    tt_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    temp_all = np.zeros((ntypes,nrad,nwet),dtype='object')
+    light_all = np.zeros((ntypes,nrad-1,nwet),dtype='object')
     
-        pr_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        prrad_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        prradm_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        td_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        tt_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        temp_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        #dur_all = np.zeros((ntypes,nrad,nwet),dtype='object')
-        light_all = np.zeros((ntypes,nrad-1,nwet),dtype='object')
-    
-        for itype in range(0,ntypes):
-            for irad in range(0,nrad):    
-                for iwet in range(0,nwet):
-                    pr_all[itype,irad,iwet] = []
-                    prrad_all[itype,irad,iwet] = []
-                    prradm_all[itype,irad,iwet] = []
-                    td_all[itype,irad,iwet] = []
-                    temp_all[itype,irad,iwet] = []
-                    tt_all[itype,irad,iwet] = []
-                    #dur_all[itype,irad,iwet] = []
-                    if (irad>=1):
-                        light_all[itype,irad-1,iwet] = []
+    for itype in range(0,ntypes):
+        for irad in range(0,nrad):    
+            for iwet in range(0,nwet):
+                pr_all[itype,irad,iwet] = []
+                prrad_all[itype,irad,iwet] = []
+                prradm_all[itype,irad,iwet] = []
+                td_all[itype,irad,iwet] = []
+                temp_all[itype,irad,iwet] = []
+                tt_all[itype,irad,iwet] = []
+                if (irad>=1):
+                    light_all[itype,irad-1,iwet] = []
 
-        # RR
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/rrhourly_" + idloc + ".pickle",'rb') as f:
-            rrlon,rrlat,rrid,rralt,rrts,rrte,pr,qn,tt_rr = pickle.load(f)
-        #ts = ((datetime(int(rrts[0:4]),int(rrts[4:6]),int(rrts[6:8]))-datetime(1900, 1, 1)).total_seconds())/(60)
-        #tt_rr = np.arange(ts,ts+10*pr.shape[0],10)
+    # RR
+    with open("rrhourly_" + idloc + ".pickle",'rb') as f:
+        rrlon,rrlat,rrid,rralt,rrts,rrte,pr,qn,tt_rr = pickle.load(f)
         
-        # select quality data    
-        indqual =np.logical_and(np.isfinite(qn),qn>1)
-        if (np.sum(indqual)>0):
-            pr = pr[indqual]
-            qn = qn[indqual]
-            tt_rr = tt_rr[indqual]
-        else:
-            continue
+    # select quality data    
+    indqual =np.logical_and(np.isfinite(qn),qn>1)
+    if (np.sum(indqual)>0):
+        pr = pr[indqual]
+        qn = qn[indqual]
+        tt_rr = tt_rr[indqual]
+    else:
+        sys.exit("No quality data")
         
-        # select not nan data
-        indfin = np.isfinite(pr)
-        #indfin = np.logical_and(np.isfinite(pr),np.isfinite(dur)) # 502 -> 185 stations with duration finite -> Not anymore!
-        if (np.sum(indfin)>0):
-            pr = pr[indfin]
-            qn = qn[indfin]
-            tt_rr = tt_rr[indfin]
-        else:
-            continue
-        # T
-        with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/thourly_" + idloc + ".pickle",'rb') as f:
-            tlon,tlat,tidloc,talt,tts,tte,qn,temp,td,tt_t = pickle.load(f)
-                
-        #ts = ((datetime(int(tts[0:4]),int(tts[4:6]),int(tts[6:8]))-datetime(1900, 1, 1)).total_seconds())/60
-        #tt_t = np.arange(ts,ts+10*temp.shape[0],10)
-        
-        # select quality data
-        indqual =np.logical_and(np.isfinite(qn),qn>1)
-        if (np.sum(indqual)>0):
-            temp = temp[indqual]
-            qn = qn[indqual]
-            td = td[indqual]
-            tt_t = tt_t[indqual]
-        else:
-            continue
-        
-        # select not nan data
-        indfin = np.logical_and(np.isfinite(temp),np.isfinite(td))
-        if (np.sum(indfin)>0):
-            temp = temp[indfin]
-            qn = qn[indfin]
-            td = td[indfin]
-            tt_t = tt_t[indfin]
-        else:
-            continue
-        
-        
-        # Select wet 10 minutes > threshpr
-        
-        indwet = (pr>threshpr)
-        if (np.sum(indwet)>0):
-            tt_rr_dry = tt_rr[np.logical_not(indwet)]
-            tt_rr = tt_rr[indwet]
-            pr = pr[indwet]
-            #td = td[indwet]
-            #temp = temp[indwet]
-            #press = press[indwet]
-            #dur = dur[indwet]
-        else:
-            continue
-        
-        # Select strictly pos durations, Not anymore!
-        """
-        inddur = (dur>0)
-        if (np.sum(inddur)>0):
-            tt_rr = tt_rr[inddur]
-            pr = pr[inddur]
-            #td = td[inddur]
-            #temp = temp[inddur]
-            #press = press[inddur]
-            dur = dur[inddur]
-        else:
-            continue    
-        """
-        
-        # Common times with Lightning 
-        ts = (datetime(2005,1,1) - datetime(1900, 1, 1)).total_seconds()/60
-        te = (datetime(2020,12,31,23,30) - datetime(1900, 1, 1)).total_seconds()/60
+    # select not nan data
+    indfin = np.isfinite(pr)
+    if (np.sum(indfin)>0):
+        pr = pr[indfin]
+        qn = qn[indfin]
+        tt_rr = tt_rr[indfin]
+    else:
+        sys.exit("Only nan data")
 
-        indgpmera = np.logical_and(tt_rr >= ts + 10, tt_rr <= te + 30)
-        indgpmerat = np.logical_and(tt_t >= ts + 10, tt_t <= te + 30)
-        indgpmera_dry = np.logical_and(tt_rr_dry >= ts + 10, tt_rr_dry <= te + 30)
+    # T
+    with open("thourly_" + idloc + ".pickle",'rb') as f:
+        tlon,tlat,tidloc,talt,tts,tte,qn,temp,td,tt_t = pickle.load(f)
         
-        if (np.sum(indgpmera)>0):
-            tt_rr = tt_rr[indgpmera]
-            pr = pr[indgpmera]
-            #td = td[indgpmerat]
-            #temp = temp[indgpmerat]
-            #press = press[indgpmerat]
-            #dur = dur[indgpmera]
-            tt_rr_dry = tt_rr_dry[indgpmera_dry]
-        else:
-            continue
+    # select quality data
+    indqual =np.logical_and(np.isfinite(qn),qn>1)
+    if (np.sum(indqual)>0):
+        temp = temp[indqual]
+        qn = qn[indqual]
+        td = td[indqual]
+        tt_t = tt_t[indqual]
+    else:
+        sys.exit("No quality data")
+
+    # select not nan data
+    indfin = np.logical_and(np.isfinite(temp),np.isfinite(td))
+    if (np.sum(indfin)>0):
+        temp = temp[indfin]
+        qn = qn[indfin]
+        td = td[indfin]
+        tt_t = tt_t[indfin]
+    else:
+        sys.exit("Only nan data")
+
+    # Select wet 10 minutes > threshpr
         
+    indwet = (pr>threshpr)
+    if (np.sum(indwet)>0):
+        tt_rr_dry = tt_rr[np.logical_not(indwet)]
+        tt_rr = tt_rr[indwet]
+        pr = pr[indwet]
+    else:
+        sys.exit("No wet data")
+
+    # Common times with Lightning 
+    ts = (datetime(2005,1,1) - datetime(1900, 1, 1)).total_seconds()/60
+    te = (datetime(2020,12,31,23,30) - datetime(1900, 1, 1)).total_seconds()/60
+
+    indlightera = np.logical_and(tt_rr >= ts + 10, tt_rr <= te + 30)
+    indlighterat = np.logical_and(tt_t >= ts + 10, tt_t <= te + 30)
+    indlightera_dry = np.logical_and(tt_rr_dry >= ts + 10, tt_rr_dry <= te + 30)
         
-        
-        # Find temperature cape before event
-        
-        capel = cape[ist,:]
-        
-        nt = tt_rr.shape[0]
-        if (nt>0):
-            newtt_t = np.zeros((nt))
-            iswettemp = np.zeros((nt))
-            newtemp = np.zeros((nt))
-            newtd = np.zeros((nt))
-            newcape = np.zeros((nt))
-            for it in range(0,nt):
-                tt_rrloc = tt_rr[it]
-                ind_dry = np.logical_and(tt_rrloc - tt_rr_dry>=5, tt_rrloc - tt_rr_dry <= 180)  # search dry 10 minutes up to 3 hours before event
-                tt_rrera = (tt_rrloc -  (((datetime(2005,1,1)-datetime(1900,1,1))).total_seconds())/60)/60
-                indera = np.array([int(tt_rrera)]*3) - np.array([0,1,2])
-                if np.any(indera<0):
-                    newcape[it] = np.nan
+    if (np.sum(indlightera)>0):
+        tt_rr = tt_rr[indlightera]
+        pr = pr[indlightera]
+        tt_rr_dry = tt_rr_dry[indlightera_dry]
+    else:
+        sys.exit("No common time with lightning data")
+
+    # Find temperature before event
+    nt = tt_rr.shape[0]
+    if (nt>0):
+        newtt_t = np.zeros((nt))
+        iswettemp = np.zeros((nt))
+        newtemp = np.zeros((nt))
+        newtd = np.zeros((nt))
+        for it in range(0,nt):
+            tt_rrloc = tt_rr[it]
+            ind_dry = np.logical_and(tt_rrloc - tt_rr_dry>=5, tt_rrloc - tt_rr_dry <= 180)  # search dry 10 minutes up to 3 hours before event
+            if (np.sum(ind_dry)>0):
+                temploc = []
+                tdloc = []
+                for ttdry in tt_rr_dry[ind_dry]:
+                    if np.any(np.abs(tt_t-ttdry)<10):
+                        indt = np.abs(tt_t-ttdry)<10
+                        temploc.append(np.amax(temp[indt])) 
+                        tdloc.append(np.amax(td[indt])) 
+                                
+                if (len(temploc)>0):
+                    newtemp[it] = np.amax(temploc)
+                    newtd[it] = np.amax(tdloc)
+                else:
                     newtemp[it] = np.nan
                     newtd[it] = np.nan
-                
-                else:               
-                    #ts = ((datetime(int(tts[0:4]),int(tts[4:6]),int(tts[6:8]))-datetime(1900, 1, 1)).total_seconds())/60
-                    #tt_t = np.arange(ts,ts+10*temp.shape[0],10)
-                    
-                    newcape[it] = np.amax(capel[indera])
 
-                    if (np.sum(ind_dry)>0):
-                        temploc = []
-                        tdloc = []
-                        for ttdry in tt_rr_dry[ind_dry]:
-                            if np.any(np.abs(tt_t-ttdry)<10):
-                                indt = np.abs(tt_t-ttdry)<10
-                                temploc.append(np.amax(temp[indt])) 
-                                tdloc.append(np.amax(td[indt])) 
-                                
-                        if (len(temploc)>0):
-                            newtemp[it] = np.amax(temploc)
-                            newtd[it] = np.amax(tdloc)
-                        else:
-                            newtemp[it] = np.nan
-                            newtd[it] = np.nan
-
-                    else:
-                        iswettemp[it] = 1
-                        ind_t = np.logical_and(tt_rrloc - tt_t>=5, tt_rrloc - tt_t <= 180)
-                        if (np.sum(ind_t)>0):
-                            newtemp[it] = np.amax(temp[ind_t])
-                            newtd[it] = np.amax(td[ind_t])
-                        else:
-                            newtemp[it] = np.nan
-                            newtd[it] = np.nan
+            else:
+                iswettemp[it] = 1
+                ind_t = np.logical_and(tt_rrloc - tt_t>=5, tt_rrloc - tt_t <= 180)
+                if (np.sum(ind_t)>0):
+                    newtemp[it] = np.amax(temp[ind_t])
+                    newtd[it] = np.amax(td[ind_t])
+                else:
+                    newtemp[it] = np.nan
+                    newtd[it] = np.nan
             
-        temp = newtemp
-        td = newtd
+    temp = newtemp
+    td = newtd
 
-        # remove nan
-        indfin = np.isfinite(temp)
-        if (np.sum(indfin)>0):
-            temp = temp[indfin]
-            td = td[indfin]
-            pr = pr[indfin]
-            #dur = dur[indfin]
-            tt = tt_rr[indfin]
-            iswettemp = iswettemp[indfin]
-            newcape = newcape[indfin]
+    # remove nan
+    indfin = np.isfinite(temp)
+    if (np.sum(indfin)>0):
+        temp = temp[indfin]
+        td = td[indfin]
+        pr = pr[indfin]
+        tt = tt_rr[indfin]
+        iswettemp = iswettemp[indfin]
+    else:
+        sys.exit("Only nan data") 
+        
+    # Correct temperature according to a dry adiabitic lapse rate
+    nper = len(tts)
+    ntt = tt.shape[0]
+    for it in range(0,ntt):
+        dateloc = datetime(1900,1,1) + timedelta(minutes=tt[it])
+        datefloat = dateloc.year * 10000 + dateloc.month*100 + dateloc.day + (dateloc.hour)/24. + (dateloc.minute)/(60.*24) + (15./(60.*24))
+        for irrts in range(0,nper):
+            if (datefloat>=int(tts[irrts]) and datefloat<int(tte[irrts])+1):
+                temp[it] = temp[it] + (g/Cp)*talt[irrts]
+                td[it] = td[it] + g*talt[irrts]/(alpha*Ra*(temp[it]+273.15))
+        
+        
+        
+    # altitude, time
+
+    indtype = np.zeros((ntypes),dtype='object')
+    for itype in range(0,ntypes):
+        indtype[itype] = []   
+
+    indwet = np.zeros((nwet),dtype='object')
+    for iwet in range(0,nwet):
+        indwet[iwet] = []             
+
+    indrad = np.zeros((nrad),dtype='object')
+    for irad in range(0,nrad):
+        indrad[irad] = []  
+
+    tini = ((datetime(2007,1,1) - datetime(1900,1,1)).total_seconds()/60.)
+    tradl = np.arange(tini,tini+60*len(prradl),60)
+
+    tini = ((datetime(2005,1,1) - datetime(1900,1,1)).total_seconds()/60.)
+    tlightl = np.arange(tini,tini+60*len(lightl),60)
+
+    prtypel[np.isnan(prtypel)] = 3
+
+    indmin = []
+    indminlight = []
+
+    for it in range(0,tt.shape[0]):
+        dateloc = datetime(1900,1,1) + timedelta(minutes=tt[it])      
+
+        indminl = np.argmin(np.abs(tt[it] - 30 - (np.array(tradl) + 30)))
+        indmin.append(indminl)
+        mint = np.abs(tt[it] - 30 - (tradl[indminl] + 30))
+        if ((mint < 6) and not(prtypel[indminl]==0)):
+            indtype[int(prtypel[indminl])].append(it)
         else:
-            continue
-        
-        # Correct temperature according to a dry adiabitic lapse rate
-        nper = len(tts)
-        ntt = tt.shape[0]
-        for it in range(0,ntt):
-            dateloc = datetime(1900,1,1) + timedelta(minutes=tt[it])
-            datefloat = dateloc.year * 10000 + dateloc.month*100 + dateloc.day + (dateloc.hour)/24. + (dateloc.minute)/(60.*24) + (15./(60.*24))
-            for irrts in range(0,nper):
-                if (datefloat>=int(tts[irrts]) and datefloat<int(tte[irrts])+1):
-                    temp[it] = temp[it] + (g/Cp)*talt[irrts] ####### ATTENTION
-                    td[it] = td[it] + g*talt[irrts]/(alpha*Ra*(temp[it]+273.15))
-        
-        
-        
-        # altitude, time
+            indtype[3].append(it)
 
-        indtype = np.zeros((ntypes),dtype='object')
-        for itype in range(0,ntypes):
-            indtype[itype] = []   
-
-        indwet = np.zeros((nwet),dtype='object')
-        for iwet in range(0,nwet):
-            indwet[iwet] = []             
-
-        indrad = np.zeros((nrad),dtype='object')
-        for irad in range(0,nrad):
-            indrad[irad] = []  
-
-        #lightl = light[ist,:,:]
-        tini = ((datetime(2007,1,1) - datetime(1900,1,1)).total_seconds()/60.)
-        tradl = np.arange(tini,tini+60*len(prradl),60)
-
-        tini = ((datetime(2005,1,1) - datetime(1900,1,1)).total_seconds()/60.)
-        tlightl = np.arange(tini,tini+60*len(lightl),60)
-
-        prtypel[np.isnan(prtypel)] = 3
-
-        indmin = []
-        indminlight = []
-
-        for it in range(0,tt.shape[0]):
-            dateloc = datetime(1900,1,1) + timedelta(minutes=tt[it])      
-
-            indminl = np.argmin(np.abs(tt[it] - 30 - (np.array(tradl) + 30)))
-            indmin.append(indminl)
-            mint = np.abs(tt[it] - 30 - (tradl[indminl] + 30))
-            capell = newcape[it]
-            if ((mint < 6) and not(prtypel[indminl]==0 and capell>100.)):
-                indtype[int(prtypel[indminl])].append(it)
-            else:
-                indtype[3].append(it)
-
-            if (iswettemp[it]==1):
-                indwet[1].append(it)
-            else:
-                indwet[0].append(it)
+        if (iswettemp[it]==1):
+            indwet[1].append(it)
+        else:
+            indwet[0].append(it)
                 
-            indminll = np.argmin(np.abs(tt[it] - 30 - (np.array(tlightl) + 30)))
-            indminlight.append(indminll)
-            if (lightl[indminll,0] > 0):
-                indrad[0].append(it)
-            else:
-                for irad in range(0,nrad-1):
-                    if (lightl[indminll,irad] == 0):
-                        indrad[irad+1].append(it)
+        indminll = np.argmin(np.abs(tt[it] - 30 - (np.array(tlightl) + 30)))
+        indminlight.append(indminll)
+        if (lightl[indminll,0] > 0):
+            indrad[0].append(it)
+        else:
+            for irad in range(0,nrad-1):
+                if (lightl[indminll,irad] == 0):
+                    indrad[irad+1].append(it)
 
-        lightl = np.array(lightl[indminlight,:])
-        prtypel = np.array(prtypel)[indmin]
-        prradl = np.array(prradl)[indmin]
-        prradml = np.array(prradml)[indmin]
+    lightl = np.array(lightl[indminlight,:])
+    prtypel = np.array(prtypel)[indmin]
+    prradl = np.array(prradl)[indmin]
+    prradml = np.array(prradml)[indmin]
 
 
-        for iwet in range(0,nwet):
-            for itype in range(0,ntypes):
-                for irad in range(0,nrad):
-                    indloc = np.asarray(list(set(list(set(indtype[itype]).intersection(indwet[iwet]))).intersection(indrad[irad]))).astype(int)
-                    pr_all[itype,irad,iwet] = pr_all[itype,irad,iwet] + list(pr[indloc])
-                    prrad_all[itype,irad,iwet] = prrad_all[itype,irad,iwet] + list(prradl[indloc])
-                    prradm_all[itype,irad,iwet] = prradm_all[itype,irad,iwet] + list(prradml[indloc])
-                    td_all[itype,irad,iwet] = td_all[itype,irad,iwet] + list(td[indloc])
-                    temp_all[itype,irad,iwet] = temp_all[itype,irad,iwet] + list(temp[indloc])
-                    #dur_all[itype,irad,iwet] = dur_all[itype,irad,iwet] + list(dur[indloc])
-                    tt_all[itype,irad,iwet] = tt_all[itype,irad,iwet] + list(tt[indloc])
-                    if (irad == 0):
-                        light_all[itype,irad-1,iwet] = light_all[itype,irad-1,iwet] + list(lightl[indloc,irad-1])
+    for iwet in range(0,nwet):
+        for itype in range(0,ntypes):
+            for irad in range(0,nrad):
+                indloc = np.asarray(list(set(list(set(indtype[itype]).intersection(indwet[iwet]))).intersection(indrad[irad]))).astype(int)
+                pr_all[itype,irad,iwet] = pr_all[itype,irad,iwet] + list(pr[indloc])
+                prrad_all[itype,irad,iwet] = prrad_all[itype,irad,iwet] + list(prradl[indloc])
+                prradm_all[itype,irad,iwet] = prradm_all[itype,irad,iwet] + list(prradml[indloc])
+                td_all[itype,irad,iwet] = td_all[itype,irad,iwet] + list(td[indloc])
+                temp_all[itype,irad,iwet] = temp_all[itype,irad,iwet] + list(temp[indloc])
+                tt_all[itype,irad,iwet] = tt_all[itype,irad,iwet] + list(tt[indloc])
+                if (irad == 0):
+                    light_all[itype,irad-1,iwet] = light_all[itype,irad-1,iwet] + list(lightl[indloc,irad-1])
 
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_typev7/tvsp_lightRadarv7_hourly_" + threshprstr + "_" + iststr + "_strat" + lightstratdur + "min.pickle",'wb') as f:
-        pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all],f)
+with open("tvsp_LightRadar_" + threshprstr + "_hourly_" + iststr + "_strat" + lightstratdur + "min.pickle",'wb') as f:
+    pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all],f)
         
-        
-#### TEST TMP ####
-#    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_typev7/tvsp_lightv7_0.pickle",'rb') as f:
-#        pr_alll,_,_,_,_,_ = pickle.load(f)
-#    
-#    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_typev7/tvsp_typev7_0.pickle",'rb') as f:
-#        pr_alltype,td_alll,temp_alll,dur_alll,cape_alll,tt_alll,light_alll = pickle.load(f)
- 
-        
-#concatenate
+    
+#concatenate stations
 if 0:
        
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_typev7/tvsp_lightRadarv7_hourly_" + threshprstr + "_6_strat" + lightstratdur + "min.pickle",'rb') as f:
+    with open("tvsp_LightRadar_" + threshprstr + "_hourly_6_strat" + lightstratdur + "min.pickle",'rb') as f:
         pr_alll,_,_,_,_,_,_ = pickle.load(f)
     
     ntypes = pr_alll.shape[0]
@@ -553,17 +415,15 @@ if 0:
                 if (irad >= 1):
                     light_all[itype,irad-1,iwet] = []
 
-    nst = 699 ########################
+    nst = 699 # Number of stations
     nevents = np.zeros((nst,ntypes,nrad,nwet))
     
     for ist in range(0,nst):
         iststr = str(ist)
         try:
-            with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_typev7/tvsp_lightRadarv7_hourly_" + threshprstr + "_" + iststr + "_strat" + lightstratdur + "min.pickle",'rb') as f:
+            with open("tvsp_LightRadar_" +  threshprstr + "_hourly_" + iststr + "_strat" + lightstratdur + "min.pickle",'rb') as f:
                 pr_alll,prrad_alll,prradm_alll,td_alll,temp_alll,tt_alll,light_alll = pickle.load(f)        
-            
-            #print(len(pr_alll[0,1,0]) + len(pr_alll[1,1,0]) + len(pr_alll[2,1,0]) + len(pr_alll[3,1,0]))
-            
+                        
             for itype in range(0,ntypes):
                 for iwet in range(0,nwet):
                     for irad in range(0,nrad):
@@ -582,12 +442,12 @@ if 0:
         except:
             pass
             print(ist)
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_lightRadarv7_hourly_" + threshprstr + "_strat" + lightstratdur + "min.pickle",'wb') as f:
+    with open("tvsp_LightRadar_" + threshprstr + "_hourly_strat" + lightstratdur + "min.pickle",'wb') as f:
         pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents],f)
 
 
 if 1:
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_lightRadarv7_hourly_" + threshprstr + "_strat" + lightstratdur + "min.pickle",'rb') as f:
+    with open("tvsp_LightRadar_" + threshprstr + "_hourly_strat" + lightstratdur + "min.pickle",'rb') as f:
         pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents = pickle.load(f)   
 
     
@@ -802,9 +662,6 @@ if 1:
                 ttallb_temp[irad,iwet] = ttbl
                 if (irad<1):
                     lightallb_temp[irad-1,iwet] = lightbl 
-                #prallbpdf_temp[irad,iwet] = prbpdfloc
-                #prallbcdf_temp[irad,iwet] = prbcdfloc
-                #ballpdf_temp[irad,iwet] = bpdfloc
                 
         ## type, rad independent
         for itype in range(0,ntypes):
@@ -969,372 +826,5 @@ if 1:
         
         
         
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_lightRadar_plotdatav7_hourly_" + threshprstr + "_strat" + lightstratdur + "min.pickle",'wb') as f:
+    with open("tvsp_LightRadar_" + threshprstr + "_plotdata_hourly_strat" + lightstratdur + "min.pickle",'wb') as f:
         pickle.dump([prb_temp,prb_td,prradb_temp,prradb_td,prradmb_temp,prradmb_td,lightb_temp,lightb_td,tdb,tdb_ext,tempb,prallb_temp,prallb_td,prradallb_temp,prradallb_td,prradmallb_temp,prradmallb_td,lightallb_temp,lightallb_td,tdallb,tempallb,prbtype_td,prbtype_temp,prradbtype_temp,prradbtype_td,prradmbtype_temp,prradmbtype_td,lightbtype_temp,lightbtype_td,tdbtype,tempbtype,prbaaa_td,prbaaa_temp,prradmbaaa_temp,prradmbaaa_td,prradbaaa_temp,prradbaaa_td,lightbaaa_temp,lightbaaa_td,tdbaaa,tempbaaa,nbins,nsamples,nsamplesall,binhist,hist_type,hist_all,hist_rad,hist_aaa,binhist_temp,hist_type_temp,hist_all_temp,hist_rad_temp,hist_aaa_temp,prallbpdf_td,ballpdf_td,prbpdf_td,bpdf_td,binpdf,ttb_td,ttb_temp,ttallb_td,ttallb_temp,istb_td,istb_temp,nev_all,nev_all_temp],f)
-
-    #pickle.dump([prb_temp,prb_td,prradb_temp,prradb_td,prradmb_temp,prradmb_td,lightb_temp,lightb_td,tdb,tdb_ext,tempb,prallb_temp,prallb_td,prradallb_temp,prradallb_td,prradmallb_temp,prradmallb_td,lightallb_temp,lightallb_td,tdallb,tempallb,prbtype_td,prradbtype_temp,prradbtype_td,prradmbtype_temp,prradmbtype_td,lightbtype_temp,lightbtype_td,tdbtype,tempbtype,prbaaa_td,prradmbaaa_temp,prradmbaaa_td,prradbaaa_temp,prradbaaa_td,lightbaaa_temp,lightbaaa_td,tdbaaa,tempbaaa,nbins,nsamples,nsamplesall,binhist,hist_type,hist_all,hist_rad,hist_aaa,prallbpdf_td,ballpdf_td,prbpdf_td,bpdf_td,binpdf,ttb_td,ttb_temp,ttallb_td,ttallb_temp,istb_td,istb_temp,nev_all],f)
-    
-
-if 0:  
-    with open("/dataspace/mcs-extreme-precipitation-and-future-climate/work/GermanyStations/data/tvsp_lightRadar_plotdatav7_strat.pickle",'rb') as f:
-        prb_temp,prb_td,prradb_temp,prradb_td,prradmb_temp,prradmb_td,lightb_temp,lightb_td,tdb,tdb_ext,tempb,prallb_temp,prallb_td,prradallb_temp,prradallb_td,lightallb_temp,lightallb_td,tdallb,tempallb,prbtype_td,prradbtype_temp,prradbtype_td,lightbtype_temp,lightbtype_td,tdbtype,tempbtype,prbaaa_td,prradbaaa_temp,prradbaaa_td,lightbaaa_temp,lightbaaa_td,tdbaaa,tempbaaa,nbins,nsamples,nsamplesall,binhist,hist_type,hist_all,hist_aaa,prallbpdf_td,ballpdf_td,prbpdf_td,bpdf_td,binpdf,ttb_td,ttb_temp,ttallb_td,ttallb_temp,istb_td,istb_temp,nev_all = pickle.load(f)
-
-
-    ############### LIGHTNING RADIUS DEPENDENCY ###############################
-
-    #distrad = np.array([4,5,6,7,8,10,12,15,20,30,50,100]) # in km
-    distrad = np.array([4,5,6,7,8,10,12,15,20,30,50,100,150,200,300])
-
-    ### Td vs Pr 99th - convective depending on lightning radius  
-    iwet = 0
-    nrad = tdb_ext[2,:,iwet].shape[0]
-    binc = 0.5 * (binhist[0:-1] + binhist[1:])
-
-    props = dict(boxstyle='round',facecolor='goldenrod',alpha=1)
-    xlims = [(0,10),(0,18),(10,25),(2,17)]
-    ylims = [(5,30),(8,150),(20,200),(5,100)]
-    tempCC = np.array([-2,26])
-    ytickpos = [3,50]
-    yticklab = ["3","50"]
-    f = plt.figure(figsize=set_size(7.89))
-    ax1=f.add_axes([0.1,0.1,0.9,0.9])
-    irad=1
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,1],color=[0,0,0.4],linewidth=2,marker='.')  
-    ax1.fill_between(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],60*prallb_td[irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,2],color=[0,0,0.4],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],color=[0,0,0.4],linewidth=0.5,label='_nolegend_')
-
-    irad = 6
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,1],color=[0,0,0.7],linewidth=2,marker='.')  
-    ax1.fill_between(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],60*prallb_td[irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,2],color=[0,0,0.7],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],color=[0,0,0.7],linewidth=0.5,label='_nolegend_')
-
-    irad = 9
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,1],color=[0,0,1],linewidth=2,marker='.')  
-    ax1.fill_between(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],60*prallb_td[irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,2],color=[0,0,1],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],color=[0,0,1],linewidth=0.5,label='_nolegend_')
-
-    irad = 11
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,1],color=[0,0.5,1],linewidth=2,marker='.')  
-    ax1.fill_between(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],60*prallb_td[irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,2],color=[0,0.5,1],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],color=[0,0.5,1],linewidth=0.5,label='_nolegend_')
-
-    irad = 12
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,1],color=[0,0.8,1],linewidth=2,marker='.')  
-    ax1.fill_between(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],60*prallb_td[irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,2],color=[0,0.8,1],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],color=[0,0.8,1],linewidth=0.5,label='_nolegend_')
-    ax1.set_ylabel("Intensity ($\mathrm{mm.h^{-1}}$)")
-
-    ax1.semilogy(tempCC,0.625*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,1.25*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,2.5*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,2.5*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,5*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,10*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,10*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,20*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,40*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,40*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,80*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    
-    ax1.set_xlim(-1,22)
-
-    ax1.set_xticklabels([])
-    ax1.set_ylim(3,30)    
-    ax1.yaxis.set_major_formatter(ScalarFormatter())
-    ax1.yaxis.set_minor_formatter(ScalarFormatter())
-    ax1.set_yticks(ytickpos)
-    ax1.set_yticklabels(yticklab) 
-    ax1.set_yticklabels("",minor=True)    
-    formatter = ScalarFormatter()
-    formatter.set_scientific(False)
-    ax1.legend(["CG < 4 km", "CG < 10 km", "CG < 20 km", "CG < 50 km", "CG < 100 km"],loc=2)
-    ax1.text(19,20,'CC',rotation=19,color=[0.4,0.4,0.4],fontsize=12)
-    ax1.text(1,14,'2xCC',rotation=38,color=[0.2,0.2,0.2],fontsize=12)
-
-    #plt.savefig('/home/nicolas.dasilva/labspaces/mcs-extreme-precipitation-and-future-climate/code/temperature-precipitation-extremes/FIGURES/TdvsP99_Convrad.png',bbox_inches='tight',dpi=300)
-    plt.show()
-
-
-
-    ### Td vs Pr 99th - MCS depending on lightning radius 
-    iwet = 0
-    itype = 2
-    nrad = tdb_ext[2,:,iwet].shape[0]
-    binc = 0.5 * (binhist[0:-1] + binhist[1:])
-
-    props = dict(boxstyle='round',facecolor='goldenrod',alpha=1)
-    tempCC = np.array([-2,26])
-    ytickpos = [10,100]
-    yticklab = ["10","100"]
-    f = plt.figure(figsize=set_size(7.89))
-    ax1=f.add_axes([0.1,0.1,0.9,0.9])
-    irad=1
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,1],color=[0,0,0.4],linewidth=2,marker='.')  
-    ax1.fill_between(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],60*prb_td[itype,irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,2],color=[0,0,0.4],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],color=[0,0,0.4],linewidth=0.5,label='_nolegend_')
-
-    irad = 6
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,1],color=[0,0,0.7],linewidth=2,marker='.')  
-    ax1.fill_between(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],60*prb_td[itype,irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,2],color=[0,0,0.7],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],color=[0,0,0.7],linewidth=0.5,label='_nolegend_')
-
-    irad = 9
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,1],color=[0,0,1],linewidth=2,marker='.')  
-    ax1.fill_between(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],60*prb_td[itype,irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,2],color=[0,0,1],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],color=[0,0,1],linewidth=0.5,label='_nolegend_')
-
-    irad = 11
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,1],color=[0,0.5,1],linewidth=2,marker='.')  
-    ax1.fill_between(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],60*prb_td[itype,irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,2],color=[0,0.5,1],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],color=[0,0.5,1],linewidth=0.5,label='_nolegend_')
-
-    irad = 12
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,1],color=[0,0.8,1],linewidth=2,marker='.')  
-    ax1.fill_between(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],60*prb_td[itype,irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,2],color=[0,0.8,1],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],color=[0,0.8,1],linewidth=0.5,label='_nolegend_')
-    ax1.set_ylabel("Intensity ($\mathrm{mm.h^{-1}}$)")
-
-    ax1.semilogy(tempCC,0.625*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,1.25*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,2.5*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,2.5*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,5*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,10*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,10*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,20*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,40*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,40*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,80*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    
-    ax1.set_xlim(-1,22)
-
-    ax1.set_xticklabels([])
-    ax1.set_ylim(10,120)    
-    ax1.yaxis.set_major_formatter(ScalarFormatter())
-    ax1.yaxis.set_minor_formatter(ScalarFormatter())
-    ax1.set_yticks(ytickpos)
-    ax1.set_yticklabels(yticklab) 
-    ax1.set_yticklabels("",minor=True)    
-    formatter = ScalarFormatter()
-    formatter.set_scientific(False)
-    ax1.legend(["CG < 4 km", "CG < 10 km", "CG < 20 km", "CG < 50 km", "CG < 100 km"],loc=2)
-    ax1.text(19,20,'CC',rotation=19,color=[0.4,0.4,0.4],fontsize=12)
-    ax1.text(1,14,'2xCC',rotation=38,color=[0.2,0.2,0.2],fontsize=12)
-    #plt.savefig('/home/nicolas.dasilva/labspaces/mcs-extreme-precipitation-and-future-climate/code/temperature-precipitation-extremes/FIGURES/TdvsP99_MCSconvvsstrat.png',bbox_inches='tight',dpi=300)
-    plt.show()
-    
-        
-    ### Td vs Pr 99th - Isolated convective depending on lightning radius 
-    iwet = 0
-    itype = 1
-    nrad = tdb_ext[2,:,iwet].shape[0]
-    binc = 0.5 * (binhist[0:-1] + binhist[1:])
-
-    props = dict(boxstyle='round',facecolor='goldenrod',alpha=1)
-    tempCC = np.array([-2,26])
-    ytickpos = [10,100]
-    yticklab = ["10","100"]
-    f = plt.figure(figsize=set_size(7.89))
-    ax1=f.add_axes([0.1,0.1,0.9,0.9])
-    irad=1
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,1],color=[0,0,0.4],linewidth=2,marker='.')  
-    ax1.fill_between(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],60*prb_td[itype,irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,2],color=[0,0,0.4],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],color=[0,0,0.4],linewidth=0.5,label='_nolegend_')
-
-    irad = 6
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,1],color=[0,0,0.7],linewidth=2,marker='.')  
-    ax1.fill_between(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],60*prb_td[itype,irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,2],color=[0,0,0.7],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],color=[0,0,0.7],linewidth=0.5,label='_nolegend_')
-
-    irad = 9
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,1],color=[0,0,1],linewidth=2,marker='.')  
-    ax1.fill_between(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],60*prb_td[itype,irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,2],color=[0,0,1],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],color=[0,0,1],linewidth=0.5,label='_nolegend_')
-
-    irad = 11
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,1],color=[0,0.5,1],linewidth=2,marker='.')  
-    ax1.fill_between(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],60*prb_td[itype,irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,2],color=[0,0.5,1],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],color=[0,0.5,1],linewidth=0.5,label='_nolegend_')
-
-    irad = 12
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,1],color=[0,0.8,1],linewidth=2,marker='.')  
-    ax1.fill_between(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],60*prb_td[itype,irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,2],color=[0,0.8,1],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdb[itype,irad,iwet][:],60*prb_td[itype,irad,iwet][:,-2,0],color=[0,0.8,1],linewidth=0.5,label='_nolegend_')
-    ax1.set_ylabel("Intensity ($\mathrm{mm.h^{-1}}$)")
-
-    ax1.semilogy(tempCC,0.625*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,1.25*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,2.5*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,2.5*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,5*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,10*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,10*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,20*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,40*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,40*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,80*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    
-    ax1.set_xlim(-1,22)
-
-    ax1.set_xticklabels([])
-    ax1.set_ylim(10,120)    
-    ax1.yaxis.set_major_formatter(ScalarFormatter())
-    ax1.yaxis.set_minor_formatter(ScalarFormatter())
-    ax1.set_yticks(ytickpos)
-    ax1.set_yticklabels(yticklab) 
-    ax1.set_yticklabels("",minor=True)    
-    formatter = ScalarFormatter()
-    formatter.set_scientific(False)
-    ax1.legend(["CG < 4 km", "CG < 10 km", "CG < 20 km", "CG < 50 km", "CG < 100 km"],loc=2)
-    ax1.text(19,20,'CC',rotation=19,color=[0.4,0.4,0.4],fontsize=12)
-    ax1.text(1,14,'2xCC',rotation=38,color=[0.2,0.2,0.2],fontsize=12)
-    #plt.savefig('/home/nicolas.dasilva/labspaces/mcs-extreme-precipitation-and-future-climate/code/temperature-precipitation-extremes/FIGURES/TdvsP99_MCSconvvsstrat.png',bbox_inches='tight',dpi=300)
-    plt.show()
-    
-    
-    
-    ### Scaling as a function of radius + convective fraction
-    
-    iwet =0
-    nbins = 10
-    scaling= np.zeros((nrad-1,3))
-    convfr = np.zeros((nrad-1))
-    for irad in range(1,nrad):
-        weights = np.zeros((nbins))
-        for ibin in range(0,nbins):
-            if (ibin > 0 and ibin < nbins -1):
-                weights[ibin] = 0.5 * (tdallb[irad,iwet][ibin+1] - tdallb[irad,iwet][ibin-1])
-            elif (ibin == 0):
-                weights[ibin] = 0.5 * (tdallb[irad,iwet][ibin+1] - tdallb[irad,iwet][ibin])
-            else:
-                weights[ibin] = 0.5 * (tdallb[irad,iwet][ibin] - tdallb[irad,iwet][ibin-1])
-
-        abloc, resloc, _, _, _ = np.polyfit(tdallb[irad,iwet],np.log(60*prallb_td[irad,iwet][:,-2,1]),1,full=True,w=weights)
-        scaling[irad-1,1] = abloc[0]
-        sig=np.sqrt(resloc[0])/len(tdallb[irad,iwet])
-        amin = ((abloc[0]*tdallb[irad,iwet][-1] +  abloc[1] - sig)  - (abloc[0]*tdallb[irad,iwet][0] +  abloc[1] + sig))/(tdallb[irad,iwet][-1] - tdallb[irad,iwet][:][0])
-        amax = ((abloc[0]*tdallb[irad,iwet][-1] +  abloc[1] + sig)  - (abloc[0]*tdallb[irad,iwet][0] +  abloc[1] - sig))/(tdallb[irad,iwet][-1] - tdallb[irad,iwet][:][0])
-        scaling[irad-1,0] = amin
-        scaling[irad-1,2] = amax
-        convfr[irad-1] = np.sum(nev_all[:,1])/np.sum(nev_all[:,irad])
-
-    host = host_subplot(1,1,1,axes_class=AA.Axes)
-    plt.subplots_adjust(right=0.95)
-    par1 = host.twinx()
-    xxx = distrad#["< 4 km","< 5 km","< 6 km", "< 7 km", "< 8 km", "< 10 km", "< 12 km", "< 15 km", "< 20 km", "CG < 30 km", "< 50 km","< 100 km"]
-    #plt.plot(xxx,scaling[:,1],'.')
-    host.errorbar(xxx,100*scaling[:,1],yerr=100*scaling[:,2] - 100*scaling[:,1],linestyle='None',marker='.',capsize=2)
-    p2,=par1.plot(xxx,convfr,'b')
-    new_fixed_axis1 = par1.get_grid_helper().new_fixed_axis
-    par1.axis["right"] = new_fixed_axis1(loc="right",axes=par1,offset=(0,0))
-    par1.axis["right"].line.set_color(p2.get_color())
-    par1.axis["right"].toggle(all=True)    
-    par1.axis["right"].label.set_color(p2.get_color())
-    host.set_xlabel('Distance from closest CG ($\mathrm{km}$)')
-    host.set_ylabel('Scaling rate ($\mathrm{\%/K}$)')
-    par1.set_ylabel('Convective fraction')
-    host.set_xscale("log")
-    #plt.savefig('/home/nicolas.dasilva/labspaces/mcs-extreme-precipitation-and-future-climate/code/temperature-precipitation-extremes/FIGURES/TdvsP99_Scalingradius.png',bbox_inches='tight',dpi=300)
-
-    
-    
-    
-    ############### LIGHTNING RADIUS DEPENDENCY - Radar precips ###############################
-
-    distrad = np.array([4,5,6,7,8,10,12,15,20,30,50,100]) # in km
-
-    ### Td vs Pr 99th - convective depending on lightning radius  
-    iwet = 0
-    nrad = tdb_ext[2,:,iwet].shape[0]
-    binc = 0.5 * (binhist[0:-1] + binhist[1:])
-
-    props = dict(boxstyle='round',facecolor='goldenrod',alpha=1)
-    xlims = [(0,10),(0,18),(10,25),(2,17)]
-    ylims = [(5,30),(8,150),(20,200),(5,100)]
-    tempCC = np.array([-2,26])
-    ytickpos = [10,100]
-    yticklab = ["10","100"]
-    f = plt.figure(figsize=set_size(7.89))
-    ax1=f.add_axes([0.1,0.1,0.9,0.9])
-    irad=1
-    ax1.semilogy(tdallb[irad,iwet][:],60*prradallb_td[irad,iwet][:,-2,1],color=[0,0,0.4],linewidth=2,marker='.')  
-    ax1.fill_between(tdallb[irad,iwet][:],60*prradallb_td[irad,iwet][:,-2,0],60*prradallb_td[irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prradallb_td[irad,iwet][:,-2,2],color=[0,0,0.4],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prradallb_td[irad,iwet][:,-2,0],color=[0,0,0.4],linewidth=0.5,label='_nolegend_')
-
-    irad = 6
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,1],color=[0,0,0.7],linewidth=2,marker='.')  
-    ax1.fill_between(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],60*prallb_td[irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,2],color=[0,0,0.7],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],color=[0,0,0.7],linewidth=0.5,label='_nolegend_')
-
-    irad = 9
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,1],color=[0,0,1],linewidth=2,marker='.')  
-    ax1.fill_between(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],60*prallb_td[irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,2],color=[0,0,1],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],color=[0,0,1],linewidth=0.5,label='_nolegend_')
-
-    irad = 11
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,1],color=[0,0.5,1],linewidth=2,marker='.')  
-    ax1.fill_between(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],60*prallb_td[irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,2],color=[0,0.5,1],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],color=[0,0.5,1],linewidth=0.5,label='_nolegend_')
-
-    irad = 12
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,1],color=[0,0.8,1],linewidth=2,marker='.')  
-    ax1.fill_between(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],60*prallb_td[irad,iwet][:,-2,2],color=[0.8,0.8,1],linewidth=1,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,2],color=[0,0.8,1],linewidth=0.5,label='_nolegend_')
-    ax1.semilogy(tdallb[irad,iwet][:],60*prallb_td[irad,iwet][:,-2,0],color=[0,0.8,1],linewidth=0.5,label='_nolegend_')
-    ax1.set_ylabel("Intensity ($\mathrm{mm.h^{-1}}$)")
-
-    ax1.semilogy(tempCC,0.625*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,1.25*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,2.5*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,2.5*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,5*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,10*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,10*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,20*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,40*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    ax1.semilogy(tempCC,40*np.exp(2*0.068*tempCC),color=[0.2,0.2,0.2],linestyle='--')
-    ax1.semilogy(tempCC,80*np.exp(0.068*tempCC),color=[0.4,0.4,0.4],linestyle='--')
-    
-    ax1.set_xlim(-1,22)
-
-    ax1.set_xticklabels([])
-    ax1.set_ylim(10,120)    
-    ax1.yaxis.set_major_formatter(ScalarFormatter())
-    ax1.yaxis.set_minor_formatter(ScalarFormatter())
-    ax1.set_yticks(ytickpos)
-    ax1.set_yticklabels(yticklab) 
-    ax1.set_yticklabels("",minor=True)    
-    formatter = ScalarFormatter()
-    formatter.set_scientific(False)
-    ax1.legend(["CG < 4 km", "CG < 10 km", "CG < 20 km", "CG < 50 km", "CG < 100 km"],loc=2)
-    ax1.text(19,20,'CC',rotation=19,color=[0.4,0.4,0.4],fontsize=12)
-    ax1.text(1,14,'2xCC',rotation=38,color=[0.2,0.2,0.2],fontsize=12)
-
-    #plt.savefig('/home/nicolas.dasilva/labspaces/mcs-extreme-precipitation-and-future-climate/code/temperature-precipitation-extremes/FIGURES/TdvsP99_Convrad.png',bbox_inches='tight',dpi=300)
-    plt.show()
-
-    
-    
-    
-    
-    
-    
