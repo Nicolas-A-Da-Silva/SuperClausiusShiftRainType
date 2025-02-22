@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 ### This script derives the main statistics for the T vs P  hourly relationship, gathering all the data for individual stations.
 ### Input files: InforrHourlyStations.pickle, InfotdHourlyStations.pickle, PrRadHourly_IDSTATION.pickle, LightHourly_StaINDEXSTATION.pickle, rrhourly_IDSTATION.pickle, thourly_IDSTATION.pickle
-### Output files: tvsp_lightRadar_hourly_INDEXSTATION.pickle, tvsp_lightRadar_hourly.pickle, tvsp_lightRadar_plotdata_hourly.pickle
+### Output files: tvsp_LightRadar_PRTHRESHOLD_hourly_INDEXSTATION.pickle, tvsp_LightRadar_PRTHRESHOLD_hourly.pickle, tvsp_LightRadar_PRTHRESHOLD_plotdata_hourly.pickle
 
 
 import pickle
@@ -108,6 +108,10 @@ Ra = 287.
 g = 9.81
 Cp = 1004.
 
+## OPTION resolution 
+threshpr = 0.1
+threshprstr = "0p1"
+
 created = False
 
 
@@ -130,7 +134,6 @@ if not(created):
     # Create and initialise arrays
     altth = 1000
     ntypes = 4 # stratiform, isolated convective, mcs, undefined
-    threshpr = 0.1 # mm/h
     nwet = 2
     
     ist = int(iststr)
@@ -372,7 +375,7 @@ if not(created):
                 if (irad>=1):
                     light_all[itype,irad-1,iwet] = light_all[itype,irad-1,iwet] + list(lightl[indloc,irad-1])
 
-with open("tvsp_lightRadar_hourly_" + iststr + ".pickle",'wb') as f:
+with open("tvsp_LightRadar_" + threshprstr + "hourly_" + iststr + ".pickle",'wb') as f:
     pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all],f)
         
        
@@ -380,7 +383,7 @@ with open("tvsp_lightRadar_hourly_" + iststr + ".pickle",'wb') as f:
 if 0:
 
     # Here we only want to open one file to get the dimensions of the arrays. iststr = 6 appears to be the first station with data.
-    with open("tvsp_lightRadar_hourly_6.pickle",'rb') as f:
+    with open("tvsp_LightRadar_" + threshprstr + "hourly_6.pickle",'rb') as f:
         pr_alll,_,_,_,_,_,_ = pickle.load(f)
     
     ntypes = pr_alll.shape[0]
@@ -414,7 +417,7 @@ if 0:
     for ist in range(0,nst):
         iststr = str(ist)
         try:
-            with open("tvsp_lightRadarv7_hourly_" + iststr + ".pickle",'rb') as f:
+            with open("tvsp_LightRadar_" + threshprstr + "_hourly_" + iststr + ".pickle",'rb') as f:
                 pr_alll,prrad_alll,prradm_alll,td_alll,temp_alll,tt_alll,light_alll = pickle.load(f)        
                 
             for itype in range(0,ntypes):
@@ -434,12 +437,12 @@ if 0:
         except:
             pass
             print(ist)
-    with open("tvsp_lightRadar_hourly.pickle",'wb') as f:
+    with open("tvsp_LightRadar_" + threshprstr + "_hourly.pickle",'wb') as f:
         pickle.dump([pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents],f)
 
 # Compute the main statistics
 if 0:
-    with open("tvsp_lightRadar_hourly.pickle",'rb') as f:
+    with open("tvsp_LightRadar_" + threshprstr + "_hourly.pickle",'rb') as f:
         pr_all,prrad_all,prradm_all,td_all,temp_all,tt_all,light_all,nevents = pickle.load(f)   
 
     
@@ -815,5 +818,5 @@ if 0:
         
         
         
-    with open("tvsp_lightRadar_plotdata_hourly.pickle",'wb') as f:
+    with open("tvsp_LightRadar_" + threshprstr + "_plotdata_hourly.pickle",'wb') as f:
         pickle.dump([prb_temp,prb_td,prradb_temp,prradb_td,prradmb_temp,prradmb_td,lightb_temp,lightb_td,tdb,tdb_ext,tempb,prallb_temp,prallb_td,prradallb_temp,prradallb_td,prradmallb_temp,prradmallb_td,lightallb_temp,lightallb_td,tdallb,tempallb,prbtype_td,prbtype_temp,prradbtype_temp,prradbtype_td,prradmbtype_temp,prradmbtype_td,lightbtype_temp,lightbtype_td,tdbtype,tempbtype,prbaaa_td,prbaaa_temp,prradmbaaa_temp,prradmbaaa_td,prradbaaa_temp,prradbaaa_td,lightbaaa_temp,lightbaaa_td,tdbaaa,tempbaaa,nbins,nsamples,nsamplesall,binhist,hist_type,hist_all,hist_rad,hist_aaa,binhist_temp,hist_type_temp,hist_all_temp,hist_rad_temp,hist_aaa_temp,prallbpdf_td,ballpdf_td,prbpdf_td,bpdf_td,binpdf,ttb_td,ttb_temp,ttallb_td,ttallb_temp,istb_td,istb_temp,nev_all,nev_all_temp],f)
