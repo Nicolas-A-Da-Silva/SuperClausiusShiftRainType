@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 ### This script plots the mean scaling rates of hourly precipitation extremes versus dew point temperatures for different lightning radius (Fig. S6).
-### Input fiules:
-### Output files:
+### Input files: tvsp_LightRadar_0p1_plotdata_hourly.pickle, tvsp_LightRadar_0p1_plotdata_hourly_strat180min.pickle
+### Output files: FigS6.pdf
 
 import pickle
 import numpy as np
