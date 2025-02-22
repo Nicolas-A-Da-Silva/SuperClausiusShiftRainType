@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 ### This script extracts temperature and dew point temperature around 10-minute precipitation extremes and plots Fig. S9.
-### Input files: Inforr10Stations.pickle, Infot10Stations.pickle, tvsp_LightRadar_0p1_plotdata.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle"
+### Input files: Inforr10Stations.pickle, Infot10Stations.pickle, tvsp_LightRadar_0p1_plotdata.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle
 ### Output files: TimeSeriesextremes_INDEXSTATION.pickle, TimeSeriesextremes.pickle, FigS9.pdf
 
 import pickle
