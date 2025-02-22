@@ -146,7 +146,7 @@ This script extracts temperature and dew point temperature around 10-minute prec
 Input files: Inforr10Stations.pickle, Infot10Stations.pickle, tvsp_LightRadar_0p1_plotdata.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle  
 Output files: TimeSeriesextremes_INDEXSTATION.pickle, TimeSeriesextremes.pickle, FigS9.pdf  
 
-3.6   
+3.6 MakeMethodFig.py  
 This script gathers all data and plots Fig. 1.  
 Input files: radolan_YYYYMM.nc, gebco_2021_Europe.nc, EUCLID_FL_CG_YYYYMMDD_HHmmss_YYYYMMDD_HHmmss.dat, Inforr10Stations.pickle, Infot10Stations.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle  
 Output files: Fig1.pdf  
