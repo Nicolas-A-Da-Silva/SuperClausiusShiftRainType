@@ -92,7 +92,7 @@ Output files: Light_StaINDEXSTATION_temporal.pickle, Light_StaINDEXSTATION_tempo
 2.1 maketvsp_LightRadar.py  
 This script derives the main statistics for the T vs P relationship, gathering all the data for individual stations.  
 Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaINDEXSTATION.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle  
-Output files: tvsp_LightRadar_PRTHRESHOLD_INDEXSTATION.pickle, tvsp_LightRadar_PRTHRESHOLD.pickle, tvsp_LightRadar_plotdata_PRTHRESHOLD_FIXBINOPTION.pickle  
+Output files: tvsp_LightRadar_PRTHRESHOLD_INDEXSTATION.pickle, tvsp_LightRadar_PRTHRESHOLD.pickle, tvsp_LightRadar_PRTHRESHOLD_plotdata_FIXBINOPTION.pickle  
 
 2.2 maketvsp_LightRadar_hourly.py  
 This script derives the main statistics for the T vs P  hourly relationship, gathering all the data for individual stations.  
@@ -102,7 +102,12 @@ Output files: tvsp_LightRadar_PRTHRESHOLD_hourly_INDEXSTATION.pickle, tvsp_Light
 2.3 maketvsp_LightRadar_strat.py  
 This script derives the main statistics for the T vs P relationship for stratiform precipitation, gathering all the data for individual stations.  
 Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pickle, Light_StaINDEXSTATION.pickle or Light_StaINDEXSTATION_strat.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle  
-Output files: tvsp_LightRadar_PRTHRESHOLD_INDEXSTATION_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_PRTHRESHOLD_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_plotdata_PRTHRESHOLD_stratSTRATOPTIONmin_FIXBINOPTION.pickle  
+Output files: tvsp_LightRadar_PRTHRESHOLD_INDEXSTATION_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_PRTHRESHOLD_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_PRTHRESHOLD_plotdata_stratSTRATOPTIONmin_FIXBINOPTION.pickle  
+
+2.3 maketvsp_LightRadar_strat_hourly.py  
+This script derives the main statistics for the T vs P relationship for stratiform hourly precipitation, gathering all the data for individual stations.  
+Input files: InforrHourlyStations.pickle, InfotdHourlyStations.pickle, PrRadHourly_IDSTATION.pickle, LightHourly_StaINDEXSTATION.pickle or LightHourly_StaINDEXSTATION_strat.pickle, rrhourly_IDSTATION.pickle, thourly_IDSTATION.pickle  
+Output files: tvsp_LightRadar_PRTHRESHOLD_hourly_INDEXSTATION_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_PRTHRESHOLD_hourly_stratSTRATOPTIONmin.pickle, tvsp_LightRadar_PRTHRESHOLD_plotdata_hourly_stratSTRATOPTIONmin_FIXBINOPTION.pickle  
 
 2.4 maketvsp_LightRadar_temporal.py  
 This script derives the main statistics for the T vs P relationship, ranged according to different time window for lightning strike occurrence at fixed radius, gathering all the data for individual stations. This script notably computes the T vs P relationship according to Berg et al. (2013) and Molnar et al. (2015) studies.  
@@ -110,15 +115,15 @@ Input files: Inforr10Stations.pickle, Infot10Stations.pickle, PrRad_IDSTATION.pi
 Output files: tvsp_LightRadar_INDEXSTATION_temporal.pickle, tvsp_LightRadar_temporal.pickle, tvsp_LightRadar_plotdata_temporal_FIXBINOPTION.pickle  
 
 2.5 maketvsp_LightRadar_unclassified.py  
-This script computes the scaling of precipitation extremes with dew point temperature for all the unclassified points and for all the classified points.
-Input files: tvsp_LightRadar_0p1.pickle, tvsp_LightRadar_0p1_strat180min.pickle
-Output files: tvsp_LightRadar_plotdata_Unclassified.pickle
+This script computes the scaling of precipitation extremes with dew point temperature for all the unclassified points and for all the classified points.  
+Input files: tvsp_LightRadar_0p1.pickle, tvsp_LightRadar_0p1_strat180min.pickle  
+Output files: tvsp_LightRadar_plotdata_Unclassified.pickle  
 
 # 3) Plotting figures:
 
 3.1 MakeScalingFigs.py  
 This script plots figures 2, 3, S2, S3, S4, S7, S8 of the article.  
-Input files: tvsp_LightRadar_plotdata_PRTHRESHOLD_FIXBINOPTION.pickle, tvsp_LightRadar_plotdata_PRTHRESHOLD_stratSTRATOPTIONmin_FIXBINOPTION.pickle, tvsp_LightRadar_plotdata_temporal_FIXBINOPTION.pickle  
+Input files: tvsp_LightRadar_PRTHRESHOLD_plotdata_FIXBINOPTION.pickle, tvsp_LightRadar_PRTHRESHOLD_plotdata_stratSTRATOPTIONmin_FIXBINOPTION.pickle, tvsp_LightRadar_plotdata_temporal_FIXBINOPTION.pickle  
 Output files: Fig2.pdf, Fig3.pdf, FigS2.pdf, FigS3.pdf, FigS4.pdf, FigS7.pdf, FigS8.pdf  
 
 3.2 MakeScalingFigs_hourly.py  
@@ -133,5 +138,5 @@ Output files: IDFdata_PRTHRESHOLD_INDEXSTATION.pickle, Fig4.pdf
 
 3.4 StatisticalModel.py  
 This scripts computes the statistical model for the scaling of precipitation extremes with dew-point temperatures and plots Fig. S5.  
-Input files: tvsp_LightRadar_plotdata_0p1.pickle, tvsp_LightRadar_plotdata_0p1_strat180min.pickle, tvsp_LightRadar_plotdata_Unclassified.pickle  
+Input files: tvsp_LightRadar_0p1_plotdata.pickle, tvsp_LightRadar_0p1_plotdata_strat180min.pickle, tvsp_LightRadar_plotdata_Unclassified.pickle  
 Output files: StatisticalModel_INDEXTDBIN.pickle, FigS5.pdf  
