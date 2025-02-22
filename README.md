@@ -131,10 +131,10 @@ This script plots the mean scaling rates of hourly precipitation extremes versus
 Input files: tvsp_LightRadar_0p1_plotdata_hourly.pickle, tvsp_LightRadar_0p1_plotdata_hourly_strat180min.pickle  
 Output files: FigS6.pdf  
 
-3.3 MakeIDF.py
-This script defines precipitation events and collect relevant data for each event in order to build the Intensity-Duration-Frequency (IDF) statistics. It then plots Fig. 4.
-Input files: Inforr10Stations.pickle, rr10min_IDSTATION.pickle, Light_StaIDSTATION.pickle, t10min_IDSTATION.pickle
-Output files: IDFdata_PRTHRESHOLD_INDEXSTATION.pickle, Fig4.pdf
+3.3 MakeIDF.py  
+This script defines precipitation events and collect relevant data for each event in order to build the Intensity-Duration-Frequency (IDF) statistics. It then plots Fig. 4.  
+Input files: Inforr10Stations.pickle, rr10min_IDSTATION.pickle, Light_StaIDSTATION.pickle, t10min_IDSTATION.pickle  
+Output files: IDFdata_PRTHRESHOLD_INDEXSTATION.pickle, Fig4.pdf  
 
 3.4 StatisticalModel.py  
 This scripts computes the statistical model for the scaling of precipitation extremes with dew-point temperatures and plots Fig. S5.  
