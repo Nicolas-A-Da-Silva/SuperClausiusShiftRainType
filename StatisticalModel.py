@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-### This scripts computes the statistical model for the scaling of precipitation extremes with dew-point temperatures and plots Fig. S5. 
+### This scripts computes the statistical model for the scaling of precipitation extremes with dew-point temperatures and plots Figs S5 and S10. 
 ### Input files: tvsp_LightRadar_0p1_plotdata.pickle, tvsp_LightRadar_0p1_plotdata_strat180min.pickle, tvsp_LightRadar_plotdata_Unclassified.pickle
-### Output files: StatisticalModel_INDEXTDBIN.pickle, FigS5.pdf
+### Output files: StatisticalModel_INDEXTDBIN.pickle, FigS5.pdf, FigS10.pdf
 
 import pickle
 import numpy as np
@@ -137,15 +137,13 @@ Nun[itd] = np.sum(indun)
 
 
 with open("StatisticalModel_" + str(itd) + ".pickle",'wb') as f:
-    pickle.dump([Td,cvfraU,cvfraC,cvfraS,Ncv,Nun,Nst,Rcv,Rst,Nx,Ny,dx,dy],f)
-    
-
+    pickle.dump([Td,cvfraU,cvfraC,cvfraS,Ncv,Nun,Nst,Rcv,Rst,Nx,Ny,dx,dy,XXX,YYY,dist,pdfconv[:,800]],f)
 
 
 if 0: # Caclulate precipitation extremes dew point temperature scalings using the statistical convective fractions and the assumption that precipitation is distributed according to an exponential law. Plot.
     for itd in range(0,22):
         with open("StatisticalModel_" + str(itd) + ".pickle",'rb') as f:
-            Td,cvfraUl,cvfraCl,cvfraSl,Ncvl,Nunl,Nstl,Rcv,Rst,Nx,Ny,dx,dy = pickle.load(f)
+            Td,cvfraUl,cvfraCl,cvfraSl,Ncvl,Nunl,Nstl,Rcv,Rst,Nx,Ny,dx,dy,XXX,YYY,dist,pdfconv = pickle.load(f)
     
         if (itd == 0):
             cvfraC = cvfraCl
@@ -553,4 +551,95 @@ if 0: # Caclulate precipitation extremes dew point temperature scalings using th
     plt.subplots_adjust(hspace=0.12,wspace=0.05)
     plt.savefig('FigS5.pdf',bbox_inches='tight',dpi=300)
 
+
+
+    #################### Fig. S10: Spatial distributions in the statistical model. #################################
+
+
+    itd = 19
+    with open("StatisticalModel_" + str(itd) + ".pickle",'rb') as f:
+        Td,cvfraU,cvfraC,cvfraS,Ncv,Nun,Nst,Rcv,Rst,Nx,Ny,dx,dy,nlight,XXX,YYY,dist,pdfconv = pickle.load(f)
+
+    # Define the square region in the center
+    square_half_size = 4 * np.sqrt(nlight[itd])/2  # Half side of the square 
+    is_square = (np.abs(XXX - Nx[itd]/2) <= square_half_size) & (np.abs(YYY - Ny[itd]/2) <= square_half_size)
+
+    # Create a matrix for the values based on distance criteria
+    Z = np.full_like(dist, 3)  # Default to 3 (for red region)
+    Z[dist <= Rst] = 2         # Magenta region (distance within 300 km)
+    Z[is_square] = 1               # Blue square region in the center
+
+    # Define contour levels and colors
+    levels = [0, 1, 2, 3]  # Levels correspond to Z values
+    colors = [
+    (0, 0, 1),     # Blue: RGB(0, 0, 1)
+    (0.75, 0, 0.75),   # Custom Magenta: RGB(1, 0, 0.5)
+    (1, 0, 0)      # Red: RGB(1, 0, 0)
+    ]
+    
+    cmap = ListedColormap(colors)
+    norm = BoundaryNorm([0, 1, 2, 3], cmap.N)  # Ensure discrete regions
+    props = dict(boxstyle='round',facecolor='goldenrod',alpha=1)
+
+    plt.rcParams['font.family'] = 'sans-serif'
+    plt.rcParams['font.sans-serif'] = ['Liberation Sans']
+    plt.rcParams['font.size'] = 7
+
+    
+    # Plot with contourf
+    f, (ax1, ax2) = plt.subplots(1,2,figsize=(8.18,(8.18/7)*3.5))
+    contour = ax1.contourf(XXX, YYY, Z, levels=levels, cmap=cmap, norm=norm)
+    ax1.contour(XXX,YYY,Z,levels=levels,colors='k')
+    ax1.scatter(XXX[570:1030:50,570:1030:50],YYY[570:1030:50,570:1030:50],s= 7, marker = '+',c="Red",linewidths=0.5)
+    ax1.plot([470,580],[Ny[itd]/2,Ny[itd]/2],'k',linewidth=2)
+    ax1.text(400,1150,'Unclassified',fontweight='bold',fontsize=7)
+    ax1.text(1250,100,'Stratiform',fontweight='bold',fontsize=7)
+    
+    start_x, start_y = Nx[itd]/2 - square_half_size - np.cos(np.pi/4)*Rst, Ny[itd]/2 - square_half_size - np.cos(np.pi/4)*Rst # Starting point of the arrow (outside)
+    end_x, end_y = Nx[itd]/2 - square_half_size, Nx[itd]/2 - square_half_size         # Ending point of the arrow (inside blue square)
+    ax1.annotate('', xy=(end_x, end_y), xytext=(start_x, start_y),
+             arrowprops=dict(arrowstyle='<->', lw=0.5, color='black'))
+    ax1.text(450,350,'$\mathrm{R_{st} =}$ 300 km',fontsize=7)
+
+    start_x, start_y =  Nx[itd]/2 + square_half_size - 40, Ny[itd]/2 + square_half_size + 20 # Starting point of the arrow (outside)
+    end_x, end_y = Nx[itd]/2 + square_half_size+20, Ny[itd]/2 + square_half_size + 20        # Ending point of the arrow (inside blue square)
+    ax1.annotate('', xy=(end_x, end_y), xytext=(start_x, start_y),
+             arrowprops=dict(arrowstyle='<->', lw=0.5, color='black', mutation_scale=2))
+    ax1.text(920,1080,'$\mathrm{R_{cv} =}$ 5 km',fontsize=7)
+
+    ax1.text(800,930,'Convective',fontweight='bold',fontsize=7,horizontalalignment='center')
+    ax1.text(100,1500,"$\mathbf{T_{d} = 19\,^{o}C}$",bbox=props,fontsize=7,horizontalalignment="left",verticalalignment='top',fontweight='bold')
+    
+    # Label and display
+    ax1.set_xlabel('X (km)',fontsize = 7)
+    ax1.set_ylabel('Y (km)',fontsize=7)
+    ax1.tick_params(axis='x', labelsize=7)  # Increase x-axis tick label font size
+    ax1.tick_params(axis='y', labelsize=7)  # Increase y-axis tick label font size
+    ax1.text(-0.8,1592,'a',color='k',fontweight='bold',fontsize=7)
+
+    
+    
+    ax2.plot(XXX[:,800],pdfconv,'b',linewidth = 2)
+    ax2.plot(XXX[0:545,800],pdfconv[0:545],color=[0.75,0,0.75],linewidth = 2)
+    ax2.plot([ixlight[0],ixlight[0]],[-1,1],'k--')
+    ax2.scatter(ixlight[0:15],np.ones((15)),s=100,marker='+',color='r')
+    ax2.annotate('', xy=(ixlight[0]+ 1, 0.943), xytext=(ixlight[0]- 6, 0.943),
+                 arrowprops=dict(arrowstyle='<->', lw=1, color='black',mutation_scale=3))
+    ax2.text(521,0.913,'$\mathrm{R_{cv}}=$ 5 km',fontsize=7)
+    ax2.annotate('', xy=(ixlight[0]+0.5, np.exp(-0.5)), xytext=(ixlight[0]- sig, np.exp(-0.5)),
+                 arrowprops=dict(arrowstyle='<->', lw=1, color='black'))
+    ax2.text(513,np.exp(-0.5)-0.025,'$\mathrm{\sigma} =$ 15 km',fontsize=7)
+    ax2.text(485,0.05,'Unclassified',color=[0.75,0,0.75],fontsize = 7)
+    ax2.text(555,0.95,'Convective',color=[0.,0,1],fontsize = 7)
+    ax2.set_xlabel('X (km)',fontsize = 7)
+    ax2.spines['bottom'].set_linewidth(2)
+    ax2.spines['top'].set_linewidth(2)
+    ax2.set_ylabel('Probability of convective precipitation',fontsize = 7)
+    ax2.tick_params(axis='x', labelsize=7)
+    ax2.tick_params(axis='y', labelsize=7)
+    ax2.set_xlim(470,580)
+    ax2.set_ylim(-0.02,1.02)
+    ax2.text(470,1.025,'b',color='k',fontweight='bold',fontsize=7)
+    plt.savefig('FigS10.pdf',bbox_inches='tight',dpi=300)
+    plt.show()
     
