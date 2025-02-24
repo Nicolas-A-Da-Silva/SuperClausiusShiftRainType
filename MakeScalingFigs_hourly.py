@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-### This script plots the mean scaling rates of hourly precipitation extremes versus dew point temperatures for different lightning radius (Fig. S6).
+### This script plots the mean scaling rates of hourly precipitation extremes versus dew point temperatures for different lightning radius (Extended Data Fig. 8).
 ### Input files: tvsp_LightRadar_0p1_plotdata_hourly.pickle, tvsp_LightRadar_0p1_plotdata_hourly_strat180min.pickle
-### Output files: FigS6.pdf
+### Output files: ED_Fig8.pdf
 
 import pickle
 import numpy as np
@@ -96,7 +96,7 @@ plt.rcParams['font.sans-serif'] = ['Liberation Sans']
 plt.rcParams['font.size'] = 7
 
 
-############### Fig. S6: Sensitivity of extreme scaling to the detection radius for hourly accumulations. ###############################
+############### Extended Data Fig. 8: Sensitivity of extreme scaling to the detection radius for hourly accumulations. ###############################
 xlims = [(0,10),(0,18),(10,25),(2,17)]
 ylims = [(5,30),(8,150),(20,200),(5,100)]
 TdCC = np.arange(-2,25,1)
@@ -204,7 +204,7 @@ ax2.text(4,2.02,'b',fontweight='bold',fontsize=7)
 par2.axis["right"].major_ticklabels.set_color('green')
 par2.set(yticks=[0.1,1],yticklabels=['0.1','1'])
 
-plt.savefig('FigS6.pdf',bbox_inches='tight',dpi=300)
+plt.savefig('ED_Fig8.pdf',bbox_inches='tight',dpi=300)
 plt.show()
 
 
