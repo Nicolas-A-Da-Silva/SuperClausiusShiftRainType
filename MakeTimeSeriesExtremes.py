@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-### This script extracts temperature and dew point temperature around 10-minute precipitation extremes and plots Fig. S9.
+### This script extracts temperature and dew point temperature around 10-minute precipitation extremes and plots Extended Data Fig. 2.
 ### Input files: Inforr10Stations.pickle, Infot10Stations.pickle, tvsp_LightRadar_0p1_plotdata.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle
-### Output files: TimeSeriesextremes_INDEXSTATION.pickle, TimeSeriesextremes.pickle, FigS9.pdf
+### Output files: TimeSeriesextremes_INDEXSTATION.pickle, TimeSeriesextremes.pickle, ED_Fig2.pdf
 
 import pickle
 import numpy as np
@@ -256,7 +256,7 @@ if 0:
     
 
 
-    ################### Fig. S9: Statistics for 10-minute extreme convective precipitation events. ####################
+    ################### Extended Data Fig. 2: Statistics for 10-minute extreme convective precipitation events. ####################
 
     
     plt.rcParams['font.family'] = 'sans-serif'
@@ -320,5 +320,5 @@ if 0:
     ax4.tick_params(top=True,right=True,labeltop=False,labelright=False,direction='in')
     ax4.text(0.2,0.153,'d',fontweight='bold',fontsize=7)
     plt.subplots_adjust(hspace=0.25)
-    plt.savefig('FigS9.pdf',bbox_inches='tight',dpi=300)
+    plt.savefig('ED_Fig2.pdf',bbox_inches='tight',dpi=300)
     plt.show()
