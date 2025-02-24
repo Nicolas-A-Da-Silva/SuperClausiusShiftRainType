@@ -122,9 +122,9 @@ Output files: tvsp_LightRadar_plotdata_Unclassified.pickle
 # 3) Plotting figures:
 
 3.1 MakeScalingFigs.py  
-This script plots figures 2, 3, S2, S3, S4, S7, S8 of the article.  
+This script plots figures 2, 3, ED3, ED4, ED5, ED9, ED10 of the article.  
 Input files: tvsp_LightRadar_PRTHRESHOLD_plotdata_FIXBINOPTION.pickle, tvsp_LightRadar_PRTHRESHOLD_plotdata_stratSTRATOPTIONmin_FIXBINOPTION.pickle, tvsp_LightRadar_plotdata_temporal_FIXBINOPTION.pickle  
-Output files: Fig2.pdf, Fig3.pdf, FigS2.pdf, FigS3.pdf, FigS4.pdf, FigS7.pdf, FigS8.pdf  
+Output files: Fig2.pdf, Fig3.pdf, ED_Fig3.pdf, ED_Fig4.pdf, ED_Fig5.pdf, ED_Fig9.pdf, ED_Fig10.pdf  
 
 3.2 MakeScalingFigs_hourly.py  
 This script plots the mean scaling rates of hourly precipitation extremes versus dew point temperatures for different lightning radius (Fig. S6).  
