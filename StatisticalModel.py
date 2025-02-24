@@ -376,7 +376,7 @@ if 0: # Caclulate precipitation extremes dew point temperature scalings using th
     iperc = 4
 
 
-    #################### Fig. S5: Scaling for the statistical model. #################################
+    #################### Extended Data Fig. 6: Scaling for the statistical model. #################################
     
     plt.rcParams['font.family'] = 'sans-serif'
     plt.rcParams['font.sans-serif'] = ['Liberation Sans']
@@ -549,11 +549,11 @@ if 0: # Caclulate precipitation extremes dew point temperature scalings using th
     host4.yaxis.set_ticks_position("both")
     host4.xaxis.set_ticks_position("both")
     plt.subplots_adjust(hspace=0.12,wspace=0.05)
-    plt.savefig('FigS5.pdf',bbox_inches='tight',dpi=300)
+    plt.savefig('ED_Fig6.pdf',bbox_inches='tight',dpi=300)
 
 
 
-    #################### Fig. S10: Spatial distributions in the statistical model. #################################
+    #################### Extended Data Fig. 7: Spatial distributions in the statistical model. #################################
 
 
     itd = 19
@@ -640,6 +640,6 @@ if 0: # Caclulate precipitation extremes dew point temperature scalings using th
     ax2.set_xlim(470,580)
     ax2.set_ylim(-0.02,1.02)
     ax2.text(470,1.025,'b',color='k',fontweight='bold',fontsize=7)
-    plt.savefig('FigS10.pdf',bbox_inches='tight',dpi=300)
+    plt.savefig('ED_Fig7.pdf',bbox_inches='tight',dpi=300)
     plt.show()
     
