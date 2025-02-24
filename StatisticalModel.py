@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-### This scripts computes the statistical model for the scaling of precipitation extremes with dew-point temperatures and plots Figs S5 and S10. 
+### This scripts computes the statistical model for the scaling of precipitation extremes with dew-point temperatures and plots Extended Data Figs. 6 and 7. 
 ### Input files: tvsp_LightRadar_0p1_plotdata.pickle, tvsp_LightRadar_0p1_plotdata_strat180min.pickle, tvsp_LightRadar_plotdata_Unclassified.pickle
-### Output files: StatisticalModel_INDEXTDBIN.pickle, FigS5.pdf, FigS10.pdf
+### Output files: StatisticalModel_INDEXTDBIN.pickle, ED_Fig6.pdf, ED_Fig7.pdf
 
 import pickle
 import numpy as np
