@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-### This script plots figures 2, 3, S2, S3, S4, S7, S8 of the article.
+### This script plots figures 2, 3, ED3, ED4, ED5, ED9, ED10 of the article.
 ### Input files: tvsp_LightRadar_PRTHRESHOLD_plotdata_FIXBINOPTION.pickle, tvsp_LightRadar_PRTHRESHOLD_plotdata_stratSTRATOPTIONmin_FIXBINOPTION.pickle, tvsp_LightRadar_plotdata_temporal_FIXBINOPTION.pickle
-### Output files: Fig2.pdf, Fig3.pdf, FigS2.pdf, FigS3.pdf, FigS4.pdf, FigS7.pdf, FigS8.pdf
+### Output files: Fig2.pdf, Fig3.pdf, ED_Fig3.pdf, ED_Fig4.pdf, ED_Fig5.pdf, ED_Fig9.pdf, ED_Fig10.pdf
 
 import pickle
 import numpy as np
@@ -670,7 +670,7 @@ plt.show()
 
 
 
-######################### Fig. S2: Sensitivity to percentile in the definition of extremes. ###############################
+######################### Extended Data Fig. 3: Sensitivity to percentile in the definition of extremes. ###############################
 xlims = [(0,10),(0,18),(10,25),(2,17)]
 ylims = [(5,30),(8,150),(20,200),(5,100)]
 TdCC = np.arange(-2,25,1)
@@ -900,12 +900,12 @@ ax4.yaxis.set_ticks_position("both")
 
 plt.subplots_adjust(hspace=0.08,wspace=0.05)
 
-plt.savefig('FigS2.pdf',bbox_inches='tight',dpi=300)
+plt.savefig('ED_Fig3.pdf',bbox_inches='tight',dpi=300)
 plt.show()
 
 
 
-######################### Fig. S3: Sensitivity to the precipitation threshold. ###############################
+######################### Extended Data Fig. 4: Sensitivity to the precipitation threshold. ###############################
 xlims = [(0,10),(0,18),(10,25),(2,17)]
 ylims = [(5,30),(8,150),(20,200),(5,100)]
 TdCC = np.arange(-2,25,1)
@@ -1137,12 +1137,12 @@ ax4.yaxis.set_ticks_position("both")
 
 plt.subplots_adjust(hspace=0.08,wspace=0.05)
 
-plt.savefig('FigS3.pdf',bbox_inches='tight',dpi=300)
+plt.savefig('ED_Fig4.pdf',bbox_inches='tight',dpi=300)
 plt.show()
 
 
 
-################### Fig S7: Sensitivity of extreme scaling with temperature to detection radius. ###################
+################### Extended Data Fig 9: Sensitivity of extreme scaling with temperature to detection radius. ###################
 
 xlims = [(0,10),(0,18),(10,25),(2,17)]
 ylims = [(5,30),(8,150),(20,200),(5,100)]
@@ -1247,11 +1247,11 @@ ax2.text(4,1.81,'b',fontweight='bold',fontsize=7)
 par2.axis["right"].major_ticklabels.set_color('green')
 par2.set(yticks=[0.1,1],yticklabels=['0.1','1'])
 
-plt.savefig('FigS7.pdf',bbox_inches='tight',dpi=300)
+plt.savefig('ED_Fig9.pdf',bbox_inches='tight',dpi=300)
 plt.show()
 
 
-######################### Fig. S8 Seasonal dependence of convective fraction. ###############################
+######################### Extended Data Fig. 10 Seasonal dependence of convective fraction. ###############################
 xlims = [(0,10),(0,18),(10,25),(2,17)]
 ylims = [(5,30),(8,150),(20,200),(5,100)]
 TdCC = np.arange(-2,25,1)
@@ -1366,10 +1366,10 @@ host4.text(-4.,0.228,'d',fontweight='bold',fontsize=7)
 
 plt.text(-8,0.425,"PDF ($\mathrm{^{o}}$C$^{-1}$)",rotation=90)
 plt.text(27,0.35,"Convective fraction ($\%$)",rotation=90)
-plt.savefig('FigS8.pdf',bbox_inches='tight',dpi=300)
+plt.savefig('ED_Fig10.pdf',bbox_inches='tight',dpi=300)
 
 
-########################### Fig. S4 Scaling for fixed bin widths. #########################################
+########################### Extended Data Fig. 5 Scaling for fixed bin widths. #########################################
 #### Download ####
 
 with open("tvsp_LightRadar_0p1_plotdata_fixbin.pickle",'rb') as f:
@@ -1563,7 +1563,7 @@ ax1.legend(["Total", "Convective", "Stratiform"],loc=4)
 ax1.tick_params(direction='in',which='both') 
 ax1.yaxis.set_ticks_position('both')
 ax1.xaxis.set_ticks_position('both')
-plt.savefig('FigS4.pdf',bbox_inches='tight',dpi=300)
+plt.savefig('ED_Fig5.pdf',bbox_inches='tight',dpi=300)
 
 
 
