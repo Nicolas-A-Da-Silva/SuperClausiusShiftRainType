@@ -3,7 +3,7 @@
 This repository contains codes for the article "Super-Clausius-Clapeyron scaling of extreme precipitation explained by shift from stratiform to convective rain type".
 It is organized into three main folders, each serving a specific purpose in the data analysis workflow:
 
-1. **Prepair/`**: Contains scripts for cleaning, preprocessing, and organizing the raw data.  
+1. **`Prepair/`**: Contains scripts for cleaning, preprocessing, and organizing the raw data.  
 2. **`DeriveStatistics/`**: Includes code to calculate and derive various statistical measures from the prepared data.  
 3. **`Plot/`**: Holds scripts for visualizing data and generating publication-quality figures.  
 
