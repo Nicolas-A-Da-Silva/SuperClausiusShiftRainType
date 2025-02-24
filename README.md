@@ -137,9 +137,9 @@ Input files: Inforr10Stations.pickle, rr10min_IDSTATION.pickle, Light_StaIDSTATI
 Output files: IDFdata_PRTHRESHOLD_INDEXSTATION.pickle, Fig4.pdf  
 
 3.4 StatisticalModel.py  
-This scripts computes the statistical model for the scaling of precipitation extremes with dew-point temperatures and plots Figs S5 and S10.  
+This scripts computes the statistical model for the scaling of precipitation extremes with dew-point temperatures and plots Extended Data Figs. 6 and 7.  
 Input files: tvsp_LightRadar_0p1_plotdata.pickle, tvsp_LightRadar_0p1_plotdata_strat180min.pickle, tvsp_LightRadar_plotdata_Unclassified.pickle  
-Output files: StatisticalModel_INDEXTDBIN.pickle, FigS5.pdf, FigS10.pdf  
+Output files: StatisticalModel_INDEXTDBIN.pickle, ED_Fig6.pdf, ED_Fig7.pdf  
 
 3.5 MakeTimeSeriesExtremes.py  
 This script extracts temperature and dew point temperature around 10-minute precipitation extremes and plots Fig. S9.  
