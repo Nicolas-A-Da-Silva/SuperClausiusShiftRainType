@@ -127,9 +127,9 @@ Input files: tvsp_LightRadar_PRTHRESHOLD_plotdata_FIXBINOPTION.pickle, tvsp_Ligh
 Output files: Fig2.pdf, Fig3.pdf, ED_Fig3.pdf, ED_Fig4.pdf, ED_Fig5.pdf, ED_Fig9.pdf, ED_Fig10.pdf  
 
 3.2 MakeScalingFigs_hourly.py  
-This script plots the mean scaling rates of hourly precipitation extremes versus dew point temperatures for different lightning radius (Fig. S6).  
+This script plots the mean scaling rates of hourly precipitation extremes versus dew point temperatures for different lightning radius (Extended Data Fig. 8).  
 Input files: tvsp_LightRadar_0p1_plotdata_hourly.pickle, tvsp_LightRadar_0p1_plotdata_hourly_strat180min.pickle  
-Output files: FigS6.pdf  
+Output files: ED_Fig8.pdf  
 
 3.3 MakeIDF.py  
 This script defines precipitation events and collect relevant data for each event in order to build the Intensity-Duration-Frequency (IDF) statistics. It then plots Fig. 4.  
