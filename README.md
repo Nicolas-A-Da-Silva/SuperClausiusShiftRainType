@@ -142,9 +142,9 @@ Input files: tvsp_LightRadar_0p1_plotdata.pickle, tvsp_LightRadar_0p1_plotdata_s
 Output files: StatisticalModel_INDEXTDBIN.pickle, ED_Fig6.pdf, ED_Fig7.pdf  
 
 3.5 MakeTimeSeriesExtremes.py  
-This script extracts temperature and dew point temperature around 10-minute precipitation extremes and plots Fig. S9.  
+This script extracts temperature and dew point temperature around 10-minute precipitation extremes and plots Extended Data Fig. 2.  
 Input files: Inforr10Stations.pickle, Infot10Stations.pickle, tvsp_LightRadar_0p1_plotdata.pickle, rr10min_IDSTATION.pickle, t10min_IDSTATION.pickle  
-Output files: TimeSeriesextremes_INDEXSTATION.pickle, TimeSeriesextremes.pickle, FigS9.pdf  
+Output files: TimeSeriesextremes_INDEXSTATION.pickle, TimeSeriesextremes.pickle, ED_Fig2.pdf  
 
 3.6 MakeMethodFig.py  
 This script gathers all data and plots Fig. 1.  
