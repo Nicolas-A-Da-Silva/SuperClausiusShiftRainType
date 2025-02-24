@@ -915,7 +915,7 @@ ytickpos = [10,100]
 yticklab = ["10","100"]
 perc = np.array([50,75,90,95,99,99.5,99.9])
 
-f, ((ax1, ax2),(ax3,ax4)) = plt.subplots(2,2,figsize=(8.,(8/9)*6.))
+f, ((ax1, ax2),(ax3,ax4)) = plt.subplots(2,2,figsize=(8.4,(8.4/9)*6.))
 
 ## all precips
 iparam = 0
