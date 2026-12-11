@@ -297,7 +297,7 @@ def DistancePointEllipse(a,b,xx,yy,precision):
             xde0 = numer0[indnuminf]/denom0
             xx0[inda] = a*xde0 
             yy0[inda] = b*np.sqrt(1 - xde0*xde0)
-            distance[inda] = np.sqrt((xx0[inda]-yy[inda])*(xx0[inda]-yy[inda]) + yy0[inda]*yy0[inda])
+            distance[inda] = np.sqrt((xx0[inda]-xx[inda])*(xx0[inda]-yy[inda]) + yy0[inda]*yy0[inda])
         if (np.sum(np.logical_not(indnuminf))>0):
             inda = np.zeros((xx.shape[0]), dtype=bool)
             inda[indyz]= np.logical_and(indyz[indyz], np.logical_not(indnuminf))
